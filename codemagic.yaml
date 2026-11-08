@@ -50,21 +50,14 @@ workflows:
     max_build_duration: 45
     instance_type: mac_mini_m2
     environment:
-      groups:
-        - android_signing
       java: 17
     scripts:
-      - name: Set up keystore
-        script: |
-          echo "$SULTAN_KEYSTORE_B64" | base64 --decode > "$CM_BUILD_DIR/android/app/release.keystore"
-          ls -l "$CM_BUILD_DIR/android/app/release.keystore"
-      - name: Build signed AAB
+      - name: Build unsigned AAB (signed later, key never leaves the owner)
         script: |
           cd android
           GV=8.13
           curl -sSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-$GV-bin.zip"
           unzip -q -o /tmp/gradle.zip -d /tmp/gradle
-          export CM_KEYSTORE_PATH="$CM_BUILD_DIR/android/app/release.keystore"
           export VERSION_CODE=$((PROJECT_BUILD_NUMBER + 1))
           echo "versionCode=$VERSION_CODE"
           /tmp/gradle/gradle-$GV/bin/gradle bundleRelease --no-daemon --stacktrace
