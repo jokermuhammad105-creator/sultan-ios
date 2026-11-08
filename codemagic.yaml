@@ -6,6 +6,8 @@ workflows:
     integrations:
       app_store_connect: sultan_api_key
     environment:
+      groups:
+        - signing
       vars:
         BUNDLE_ID: com.kingdev.sultan
         XCODE_WORKSPACE: "src/كوزمتك السلطان.xcworkspace"
