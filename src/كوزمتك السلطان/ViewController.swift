@@ -48,32 +48,32 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        كوزمتكالسلطان.webView.frame = calcWebviewFrame(webviewView: webviewView, toolbarView: nil)
+        SultanCosmetics.webView.frame = calcWebviewFrame(webviewView: webviewView, toolbarView: nil)
     }
     
     @objc func keyboardWillHide(_ notification: NSNotification) {
-        كوزمتكالسلطان.webView.setNeedsLayout()
+        SultanCosmetics.webView.setNeedsLayout()
     }
     
     func initWebView() {
-        كوزمتكالسلطان.webView = createWebView(container: webviewView, WKSMH: self, WKND: self, NSO: self, VC: self)
-        webviewView.addSubview(كوزمتكالسلطان.webView);
+        SultanCosmetics.webView = createWebView(container: webviewView, WKSMH: self, WKND: self, NSO: self, VC: self)
+        webviewView.addSubview(SultanCosmetics.webView);
         
-        كوزمتكالسلطان.webView.uiDelegate = self;
+        SultanCosmetics.webView.uiDelegate = self;
         
-        كوزمتكالسلطان.webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: .new, context: nil)
+        SultanCosmetics.webView.addObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress), options: .new, context: nil)
 
         if(pullToRefresh){
             let refreshControl = UIRefreshControl()
             refreshControl.addTarget(self, action: #selector(refreshWebView(_:)), for: UIControl.Event.valueChanged)
-            كوزمتكالسلطان.webView.scrollView.addSubview(refreshControl)
-            كوزمتكالسلطان.webView.scrollView.bounces = true
+            SultanCosmetics.webView.scrollView.addSubview(refreshControl)
+            SultanCosmetics.webView.scrollView.bounces = true
         }
 
         if #available(iOS 15.0, *), adaptiveUIStyle {
-            themeObservation = كوزمتكالسلطان.webView.observe(\.themeColor) { [unowned self] webView, _ in
-                let backgroundColor = كوزمتكالسلطان.webView.underPageBackgroundColor;
-                let themeColor = كوزمتكالسلطان.webView.themeColor;
+            themeObservation = SultanCosmetics.webView.observe(\.themeColor) { [unowned self] webView, _ in
+                let backgroundColor = SultanCosmetics.webView.underPageBackgroundColor;
+                let themeColor = SultanCosmetics.webView.themeColor;
                 currentWebViewTheme = themeColor?.isLight() ?? backgroundColor?.isLight() ?? true ? .light : .dark
                 self.overrideUIStyle()
                 view.backgroundColor = themeColor ?? backgroundColor;
@@ -82,7 +82,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     }
 
     @objc func refreshWebView(_ sender: UIRefreshControl) {
-        كوزمتكالسلطان.webView?.reload()
+        SultanCosmetics.webView?.reload()
         sender.endRefreshing()
     }
 
@@ -113,7 +113,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     
     func overrideUIStyle(toDefault: Bool = false) {
         if #available(iOS 15.0, *), adaptiveUIStyle {
-            if (((htmlIsLoaded && !كوزمتكالسلطان.webView.isHidden) || toDefault) && self.currentWebViewTheme != .unspecified) {
+            if (((htmlIsLoaded && !SultanCosmetics.webView.isHidden) || toDefault) && self.currentWebViewTheme != .unspecified) {
                 UIApplication
                     .shared
                     .connectedScenes
@@ -130,7 +130,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     }
     
     @objc func loadRootUrl(cachePolicy: NSURLRequest.CachePolicy = .useProtocolCachePolicy) {
-        كوزمتكالسلطان.webView.load(URLRequest(url: SceneDelegate.universalLinkToLaunch ?? SceneDelegate.shortcutLinkToLaunch ?? rootUrl, cachePolicy: cachePolicy))
+        SultanCosmetics.webView.load(URLRequest(url: SceneDelegate.universalLinkToLaunch ?? SceneDelegate.shortcutLinkToLaunch ?? rootUrl, cachePolicy: cachePolicy))
     }
     
     func reloadWebview(
@@ -154,7 +154,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
         self.animateConnectionProblem(false)
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            كوزمتكالسلطان.webView.isHidden = false
+            SultanCosmetics.webView.isHidden = false
             self.loadingView.isHidden = true
            
             self.setProgress(0.0, false)
@@ -193,10 +193,10 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
 
         if (keyPath == #keyPath(WKWebView.estimatedProgress) &&
-                كوزمتكالسلطان.webView.isLoading &&
+                SultanCosmetics.webView.isLoading &&
                 !self.loadingView.isHidden &&
                 !self.htmlIsLoaded) {
-                    var progress = Float(كوزمتكالسلطان.webView.estimatedProgress);
+                    var progress = Float(SultanCosmetics.webView.estimatedProgress);
                     
                     if (progress >= 0.8) { progress = 1.0; };
                     if (progress >= 0.3) { self.animateConnectionProblem(false); }
@@ -229,7 +229,7 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     }
         
     deinit {
-        كوزمتكالسلطان.webView.removeObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress))
+        SultanCosmetics.webView.removeObserver(self, forKeyPath: #keyPath(WKWebView.estimatedProgress))
     }
 }
 
@@ -258,7 +258,7 @@ extension UIColor {
 extension ViewController: WKScriptMessageHandler {
   func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "print" {
-            printView(webView: كوزمتكالسلطان.webView)
+            printView(webView: SultanCosmetics.webView)
         }
         if message.name == "push-subscribe" {
             handleSubscribeTouch(message: message)
