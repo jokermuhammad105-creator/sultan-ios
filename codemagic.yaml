@@ -17,35 +17,17 @@ workflows:
         script: |
           cd "src"
           pod install
-      - name: Diagnose App Store Connect auth
+      - name: Set up keychain
         script: |
-          set +e
-          echo "KEY_ID=$APP_STORE_CONNECT_KEY_IDENTIFIER"
-          echo "ISSUER=$APP_STORE_CONNECT_ISSUER_ID"
-          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" | shasum -a 256
-          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" | wc -l
-          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" | head -1
-          pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
-          python3 - <<'PY'
-          import os, time, jwt, urllib.request, urllib.error, json
-          key = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"]
-          now = int(time.time())
-          tok = jwt.encode({"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": now, "exp": now + 1000, "aud": "appstoreconnect-v1"},
-                           key, algorithm="ES256", headers={"kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"})
-          print("machine time", time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now)), "UTC")
-          for url in ["https://api.appstoreconnect.apple.com/v1/apps?limit=1",
-                      "https://api.appstoreconnect.apple.com/v1/bundleIds?limit=1"]:
-              req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok})
-              try:
-                  r = urllib.request.urlopen(req); print(url, r.status, r.read()[:300])
-              except urllib.error.HTTPError as e:
-                  print(url, e.code, e.read()[:500])
-          PY
+          keychain initialize
       - name: Fetch signing files
         script: |
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create
+      - name: Add signing certificate to keychain
+        script: |
+          keychain add-certificates
       - name: Set up code signing settings on Xcode project
         script: |
           xcode-project use-profiles
