@@ -19,13 +19,13 @@
 		595F23AF25CEFBFE0053416C /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 595F23A425CEFBFE0053416C /* WebView.swift */; };
 		CDC0FE292388222C002C8D56 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = CDC0FE252388222B002C8D56 /* Main.storyboard */; };
 		CDC0FE2A2388222C002C8D56 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = CDC0FE272388222B002C8D56 /* LaunchScreen.storyboard */; };
-		E1E260C850014D6B34B487B0 /* Pods_كوزمتكالسلطان.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BE9D7FFB2FBE6EEBCA807B6A /* Pods_كوزمتكالسلطان.framework */; };
+		E1E260C850014D6B34B487B0 /* Pods_SultanCosmetics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BE9D7FFB2FBE6EEBCA807B6A /* Pods_SultanCosmetics.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		25D3517E267A48E0002E5DC0 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "كوزمتك السلطان/GoogleService-Info.plist"; sourceTree = "<group>"; };
-		4C1C2162A8048FDF52B2A9D0 /* Pods-كوزمتك السلطان.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-كوزمتك السلطان.release.xcconfig"; path = "Target Support Files/Pods-كوزمتك السلطان/Pods-كوزمتك السلطان.release.xcconfig"; sourceTree = "<group>"; };
-		59333BAA25CFF706003392A4 /* كوزمتكالسلطان.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "كوزمتكالسلطان.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C1C2162A8048FDF52B2A9D0 /* Pods-SultanCosmetics.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SultanCosmetics.release.xcconfig"; path = "Target Support Files/Pods-SultanCosmetics/Pods-SultanCosmetics.release.xcconfig"; sourceTree = "<group>"; };
+		59333BAA25CFF706003392A4 /* SultanCosmetics.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "SultanCosmetics.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		595F239A25CEFBFD0053416C /* Settings.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Settings.swift; path = "كوزمتك السلطان/Settings.swift"; sourceTree = "<group>"; };
 		595F239B25CEFBFD0053416C /* Entitlements */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Entitlements; path = "كوزمتك السلطان/Entitlements"; sourceTree = "<group>"; };
 		595F239C25CEFBFD0053416C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = "كوزمتك السلطان/Assets.xcassets"; sourceTree = "<group>"; };
@@ -36,8 +36,8 @@
 		595F23A225CEFBFE0053416C /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = "كوزمتك السلطان/AppDelegate.swift"; sourceTree = "<group>"; };
 		595F23A325CEFBFE0053416C /* Printer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Printer.swift; path = "كوزمتك السلطان/Printer.swift"; sourceTree = "<group>"; };
 		595F23A425CEFBFE0053416C /* WebView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = WebView.swift; path = "كوزمتك السلطان/WebView.swift"; sourceTree = "<group>"; };
-		BE9D7FFB2FBE6EEBCA807B6A /* Pods_كوزمتكالسلطان.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = "Pods_كوزمتكالسلطان.framework"; sourceTree = BUILT_PRODUCTS_DIR; };
-		BEE8E5C625AE96C07F8AADED /* Pods-كوزمتك السلطان.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-كوزمتك السلطان.debug.xcconfig"; path = "Target Support Files/Pods-كوزمتك السلطان/Pods-كوزمتك السلطان.debug.xcconfig"; sourceTree = "<group>"; };
+		BE9D7FFB2FBE6EEBCA807B6A /* Pods_SultanCosmetics.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = "Pods_SultanCosmetics.framework"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BEE8E5C625AE96C07F8AADED /* Pods-SultanCosmetics.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SultanCosmetics.debug.xcconfig"; path = "Target Support Files/Pods-SultanCosmetics/Pods-SultanCosmetics.debug.xcconfig"; sourceTree = "<group>"; };
 		CDC0FE262388222B002C8D56 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = "كوزمتك السلطان/Base.lproj/Main.storyboard"; sourceTree = "<group>"; };
 		CDC0FE282388222B002C8D56 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = "كوزمتك السلطان/Base.lproj/LaunchScreen.storyboard"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -47,7 +47,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E1E260C850014D6B34B487B0 /* Pods_كوزمتكالسلطان.framework in Frameworks */,
+				E1E260C850014D6B34B487B0 /* Pods_SultanCosmetics.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -57,8 +57,8 @@
 		30FCACC6A7BF53CD6D9CF6C0 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				BEE8E5C625AE96C07F8AADED /* Pods-كوزمتك السلطان.debug.xcconfig */,
-				4C1C2162A8048FDF52B2A9D0 /* Pods-كوزمتك السلطان.release.xcconfig */,
+				BEE8E5C625AE96C07F8AADED /* Pods-SultanCosmetics.debug.xcconfig */,
+				4C1C2162A8048FDF52B2A9D0 /* Pods-SultanCosmetics.release.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -66,7 +66,7 @@
 		90E46E861CB86F5FAF46BED9 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				BE9D7FFB2FBE6EEBCA807B6A /* Pods_كوزمتكالسلطان.framework */,
+				BE9D7FFB2FBE6EEBCA807B6A /* Pods_SultanCosmetics.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -89,7 +89,7 @@
 				595F23A425CEFBFE0053416C /* WebView.swift */,
 				30FCACC6A7BF53CD6D9CF6C0 /* Pods */,
 				90E46E861CB86F5FAF46BED9 /* Frameworks */,
-				59333BAA25CFF706003392A4 /* كوزمتكالسلطان.app */,
+				59333BAA25CFF706003392A4 /* SultanCosmetics.app */,
 			);
 			sourceTree = "<group>";
 		};
@@ -110,9 +110,9 @@
 			);
 			dependencies = (
 			);
-			name = "كوزمتك السلطان";
-			productName = "كوزمتك السلطان";
-			productReference = 59333BAA25CFF706003392A4 /* كوزمتكالسلطان.app */;
+			name = SultanCosmetics;
+			productName = SultanCosmetics;
+			productReference = 59333BAA25CFF706003392A4 /* SultanCosmetics.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -171,15 +171,15 @@
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-كوزمتك السلطان/Pods-كوزمتك السلطان-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-SultanCosmetics/Pods-SultanCosmetics-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-كوزمتك السلطان/Pods-كوزمتك السلطان-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-SultanCosmetics/Pods-SultanCosmetics-frameworks-${CONFIGURATION}-output-files.xcfilelist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-كوزمتك السلطان/Pods-كوزمتك السلطان-frameworks.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-SultanCosmetics/Pods-SultanCosmetics-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		E07DC62CDB59F65280F7057D /* [CP] Check Pods Manifest.lock */ = {
@@ -197,7 +197,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-كوزمتك السلطان-checkManifestLockResult.txt",
+				"$(DERIVED_FILE_DIR)/Pods-SultanCosmetics-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -365,7 +365,7 @@
 		};
 		CD89F89E237E9D9300C436A1 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = BEE8E5C625AE96C07F8AADED /* Pods-كوزمتك السلطان.debug.xcconfig */;
+			baseConfigurationReference = BEE8E5C625AE96C07F8AADED /* Pods-SultanCosmetics.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = NO;
@@ -383,7 +383,7 @@
 				MARKETING_VERSION = 1;
 				CURRENT_PROJECT_VERSION = 1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.kingdev.sultan";
-				PRODUCT_NAME = "كوزمتكالسلطان";
+				PRODUCT_NAME = SultanCosmetics;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTS_MACCATALYST = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -394,7 +394,7 @@
 		};
 		CD89F89F237E9D9300C436A1 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 4C1C2162A8048FDF52B2A9D0 /* Pods-كوزمتك السلطان.release.xcconfig */;
+			baseConfigurationReference = 4C1C2162A8048FDF52B2A9D0 /* Pods-SultanCosmetics.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = NO;
@@ -411,7 +411,7 @@
 				MARKETING_VERSION = 1;
 				CURRENT_PROJECT_VERSION = 1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.kingdev.sultan";
-				PRODUCT_NAME = "كوزمتكالسلطان";
+				PRODUCT_NAME = SultanCosmetics;
 				SUPPORTS_MACCATALYST = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
 				SWIFT_VERSION = 5.0;

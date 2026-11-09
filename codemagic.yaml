@@ -9,7 +9,7 @@ workflows:
       vars:
         BUNDLE_ID: com.kingdev.sultan
         XCODE_WORKSPACE: "src/كوزمتك السلطان.xcworkspace"
-        XCODE_SCHEME: "كوزمتك السلطان"
+        XCODE_SCHEME: "SultanCosmetics"
       xcode: latest
       cocoapods: default
     scripts:
