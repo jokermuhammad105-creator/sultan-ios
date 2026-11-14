@@ -13,7 +13,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "2").toInt()
-        versionName = "1.1.0"
+        versionName = "1.2.0"
     }
 
     buildTypes {
