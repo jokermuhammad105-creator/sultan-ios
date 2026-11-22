@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Capture Audio by user request</string>
+	<string>Sultan Cosmetics uses your microphone to record audio when you attach a voice note or video to a product review or support message.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Track current location by user request</string>
+	<string>Sultan Cosmetics uses your location to automatically fill in your delivery address and show you the nearest store branch when you place an order.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Capture Video by user request</string>
+	<string>Sultan Cosmetics uses your camera so you can take and upload photos, such as a profile picture or a photo for a product review.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
