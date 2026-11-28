@@ -1,0 +1,25 @@
+name: Sultan — Wipe customer data (manual, one-time)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'اكتب ERASE بالضبط حتى يشتغل الحذف'
+        required: true
+
+jobs:
+  wipe:
+    runs-on: ubuntu-latest
+    if: github.event.inputs.confirm == 'ERASE'
+    defaults:
+      run:
+        working-directory: notify-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --omit=dev
+      - run: node wipe-data.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
