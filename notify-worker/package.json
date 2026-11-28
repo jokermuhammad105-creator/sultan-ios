@@ -1,0 +1,11 @@
+{
+  "name": "sultan-notify-worker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Reads pending notifications from Firestore (written by the كوزمتك السلطان app) and pushes them to customers' phones via Firebase Cloud Messaging. Runs on a schedule via GitHub Actions — no Firebase Blaze plan / payment card needed.",
+  "main": "send.js",
+  "type": "commonjs",
+  "dependencies": {
+    "firebase-admin": "^12.6.0"
+  }
+}
