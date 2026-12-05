@@ -2519,7 +2519,7 @@ function _render(){
   if(S.dbReady&&!window.__spl){window.__spl=1;try{const M={};["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان","لوريال","ميبلين","ماك","نارس","انستازيا","كيكو ميلانو","كاترس","فت مي"].forEach(b=>{const u=(S.brandImg||{})[b];if(u)M[b]=u});localStorage.setItem("lamsa.splashLogos",JSON.stringify(M))}catch(e){}}
   {const fb=$("#floatback");if(fb){
     const ob=app.querySelector(".pvbar .backbtn");
-    if(S.view==="brands"){fb.hidden=false;fb.querySelector("span").textContent="رجوع للرئيسية";fb.onclick=()=>{S.q="";S.secKey=null;S.cat="الكل";S.homeScroll=0;S.view="home";render();window.scrollTo(0,0)}}
+    if(S.view==="brands"||S.view==="cats"){fb.hidden=false;fb.querySelector("span").textContent="رجوع للرئيسية";fb.onclick=()=>{S.q="";S.secKey=null;S.cat="الكل";S.homeScroll=0;S.view="home";render();window.scrollTo(0,0)}}
     else if(ob){fb.hidden=false;fb.querySelector("span").textContent=ob.textContent.trim();ob.closest(".pvbar").classList.add("pv-hide");fb.onclick=e=>{e.preventDefault();ob.click()}}
     else fb.hidden=true;}}
   if(S.view!=="reels"&&rlObs){rlObs.disconnect();rlObs=null}
