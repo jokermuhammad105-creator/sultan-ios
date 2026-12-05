@@ -1321,7 +1321,7 @@ body.hasgoal .pview{padding-bottom:60px}
 #splash .sp-bar i{display:block;height:100%;width:40%;background:var(--plum,#B23A6B);animation:spBar 1s ease-in-out infinite}
 #splash{background:radial-gradient(120% 80% at 50% 40%,#FFFFFF 0%,#FFF1F6 45%,#FFD6E4 100%)!important;overflow:hidden}
 #splash .sp-tag{color:#8B7280!important}
-#splash .sp-stage{position:relative;width:340px;height:340px;max-width:100vw;display:grid;place-items:center;margin:0 0 6px}
+#splash .sp-stage{position:relative;width:340px;height:340px;max-width:100vw;display:grid;place-items:center;margin:0 0 34px}
 #splash .sp-logo{position:relative;z-index:3;width:116px;height:116px;border-radius:50%;box-shadow:0 18px 40px -10px rgba(194,24,91,.45),0 0 0 6px #fff;animation:spLogo2 1.1s cubic-bezier(.34,1.56,.64,1) both}
 #splash .sp-ring{position:absolute;z-index:2;width:150px;height:150px;border-radius:50%;border:2px solid transparent;background:conic-gradient(from 0deg,#F7A6C3,#E9C46A,#C2185B,#F7A6C3) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spSpin 3s linear infinite,spFadeIn .8s ease .3s both}
 #splash .sp-glow{position:absolute;z-index:1;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(247,166,195,.65),rgba(247,166,195,0) 68%);animation:spGlow 3.6s ease-in-out both}
@@ -1374,7 +1374,14 @@ body.hasgoal .pview{padding-bottom:60px}
   .pinv-note,.pinv-foot{font-size:12.5px;margin-top:8px}
 }
 #printArea{display:none}
-.qq .qq-half{width:auto!important;padding:0 12px!important;white-space:nowrap}
+body.printing>*:not(#printArea){display:none!important}
+body.printing{background:#fff!important}
+body.printing #printArea{display:block!important;background:#fff;min-height:100vh;padding:14px 14px 40px;overflow-x:auto}
+#printArea .iv-bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:10px 0 12px;background:#fff}
+#printArea .iv-bar .btn{flex:1}
+@media print{#printArea .iv-bar{display:none!important}body.printing #printArea{padding:0;min-height:0}}
+@media (max-width:560px){#printArea .iv-cards{grid-template-columns:1fr}#printArea .iv-bottom{flex-direction:column-reverse}#printArea .iv-sum{width:100%}#printArea .iv-t th,#printArea .iv-t td{padding:6px 5px;font-size:11.5px}#printArea .iv-t .im{width:44px}#printArea .iv-t .im img,#printArea .iv-t .im svg{width:38px;height:38px}}
+.qq .qq-half{font-size:17px;font-weight:800}
 .top{gap:8px}
 .top .iconbtn{width:40px;height:40px;flex:none}
 .top .brand.center{min-width:0;gap:7px;overflow:hidden}
@@ -1761,12 +1768,18 @@ function invoicePrintHTML_old(o){
    <p class="pinv-foot">شكراً لتسوقكم من ${esc(S.settings.storeName)} 💕</p>
   </div>`;
 }
-function printInvoice(o){const a=$("#printArea");if(!a||!o)return;a.innerHTML=invoicePrintHTML(o);
+function closeInvoice(){document.body.classList.remove("printing");const a=$("#printArea");if(a)a.innerHTML=""}
+function printInvoice(o){const a=$("#printArea");if(!a||!o)return;a.innerHTML=`<div class="iv-bar"><button class="btn" data-ivprint>🖨️ طباعة</button><button class="btn ghost" data-ivclose>إغلاق</button></div>`+invoicePrintHTML(o);
+  document.body.classList.add("printing");window.scrollTo(0,0);
+  a.querySelector("[data-ivclose]").onclick=closeInvoice;
+  a.querySelector("[data-ivprint]").onclick=()=>doPrint();
+  function doPrint(){
   const go=()=>{try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.print){window.webkit.messageHandlers.print.postMessage("print");return}}catch(e){}window.print()};
   const imgs=[...a.querySelectorAll("img")].filter(i=>!i.complete);
   if(!imgs.length){setTimeout(go,80);return}
   let n=imgs.length,done=false;const fin=()=>{if(done)return;done=true;setTimeout(go,60)};
   imgs.forEach(i=>{i.onload=i.onerror=()=>{if(--n<=0)fin()}});setTimeout(fin,2500)}
+  doPrint()}
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-printinv]");if(!b)return;
   const key=b.dataset.printinv,no=key.split("|").slice(1).join("|")||key;
@@ -3022,7 +3035,7 @@ function productView(){
    <div class="panel pvbuy"><h3>${isBundle(p)?"اطلب البكج":"اختار الكمية"}</h3>
     <div class="ptable">${(()=>{const us=unitsFor(p);return (us.includes("dozen")?us.filter(u=>u!=="half"):us).map(u=>prow(p,u)).join("")})()}</div>${qqHTML(p)}
     <div class="csum num" data-sum="${esc(p.id)}" ${sum?"":"hidden"} style="margin-top:8px"><span>بالسلة من هذا المنتج</span><span>${money(sum)}</span></div>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">اضغط + جنب نص الدرزن أو الدرزن حتى ينضاف للسلة.</p></div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">اضغط + حتى تضيف درزن، أو اختار ½ (نص درزن) من الكمية السريعة.</p></div>
    ${isBundle(p)?`<div class="panel"><h3>شنو بالبكج</h3><ul class="bitems big">${bundleItems(p).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
    ${p.desc?`<div class="panel"><h3>عن المنتج</h3><p style="margin:0;white-space:pre-line">${esc(p.desc)}</p>${(p.tags||[]).length?`<div class="pick" style="margin-top:10px">${p.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>`:""}</div>`:""}
    ${S.settings.whatsapp?`<a class="btn wa wa-ask" href="${waTo(S.settings.whatsapp,`مرحبا، أريد أسأل عن: ${p.name}`)}" target="_blank" rel="noopener">${I.wa} اسأل على واتساب</a>`:""}
@@ -4102,7 +4115,7 @@ document.addEventListener("click",e=>{
   const vb=e.target.closest("[data-pvvideo]");if(vb){openReels(vb.dataset.pvvideo)}
 });
 function qqHTML(p){if(isBundle(p))return "";const us=unitsFor(p),u=us.includes("dozen")?"dozen":us[0],q=S.cart[p.id+"|"+u]||0;
-  const hq=S.cart[p.id+"|half"]||0, half=u==="dozen"&&us.includes("half")?`<button class="qq-half" data-qq="${esc(p.id)}|half|1" aria-pressed="${hq>0}">نص درزن${hq>1?` ×${hq}`:""}</button>`:"";
+  const hq=S.cart[p.id+"|half"]||0, half=u==="dozen"&&us.includes("half")?`<button class="qq-half" data-qq="${esc(p.id)}|half|1" aria-pressed="${hq>0}" aria-label="نص درزن">½${hq>1?` ×${hq}`:""}</button>`:"";
   return `<div class="qq"><span>كمية سريعة (${UNITS[u].n}):</span>${half}${[1,2,5,10,20].map(n=>`<button data-qq="${esc(p.id)}|${u}|${n}" aria-pressed="${q===n}">${n}</button>`).join("")}</div>`}
 
 /* ---- cart: note per product ---- */
