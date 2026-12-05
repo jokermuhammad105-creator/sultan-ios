@@ -1374,6 +1374,7 @@ body.hasgoal .pview{padding-bottom:60px}
   .pinv-note,.pinv-foot{font-size:12.5px;margin-top:8px}
 }
 #printArea{display:none}
+.qq .qq-half{width:auto!important;padding:0 12px!important;white-space:nowrap}
 .top{gap:8px}
 .top .iconbtn{width:40px;height:40px;flex:none}
 .top .brand.center{min-width:0;gap:7px;overflow:hidden}
@@ -3019,7 +3020,7 @@ function productView(){
    ${galThumbs(p)}
    <button class="pv-down" data-pvdown>${I.down} انزل وحدد الكمية والتفاصيل</button>
    <div class="panel pvbuy"><h3>${isBundle(p)?"اطلب البكج":"اختار الكمية"}</h3>
-    <div class="ptable">${unitsFor(p).map(u=>prow(p,u)).join("")}</div>${qqHTML(p)}
+    <div class="ptable">${(()=>{const us=unitsFor(p);return (us.includes("dozen")?us.filter(u=>u!=="half"):us).map(u=>prow(p,u)).join("")})()}</div>${qqHTML(p)}
     <div class="csum num" data-sum="${esc(p.id)}" ${sum?"":"hidden"} style="margin-top:8px"><span>بالسلة من هذا المنتج</span><span>${money(sum)}</span></div>
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">اضغط + جنب نص الدرزن أو الدرزن حتى ينضاف للسلة.</p></div>
    ${isBundle(p)?`<div class="panel"><h3>شنو بالبكج</h3><ul class="bitems big">${bundleItems(p).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
@@ -3031,7 +3032,7 @@ function productView(){
     <button class="btn sm">${mine?"تحديث تقييمي":"نشر التقييم"}</button></form>`:`<p class="muted" style="margin:0 0 8px;font-size:13px">التقييم يحتاج حساب متصل بالمتجر.</p>`}
     <div style="margin-top:10px">${revs.length?revs.map(x=>`<div class="review"><div class="sumrow" style="padding:0"><b>${esc(x.name||"زبون")}</b><span class="stars">${starStr(x.stars)}</span></div>${x.text?`<div>${esc(x.text)}</div>`:""}<small class="muted">${ago(x.at)}</small></div>`).join(""):`<p class="muted" style="margin:0">ماكو تقييمات بعد.</p>`}</div>
    </div>
-   <div class="pv-bar"><div class="pv-tot"><small>بالسلة</small><b class="num" data-pvtot="${esc(p.id)}">${money(sum)}</b></div><button class="btn pv-add" data-inc="${esc(p.id+"|"+unitsFor(p)[0])}" ${(p.stock|0)<pcsIn(p,unitsFor(p)[0])?"disabled":""}>${I.bag} أضف للسلة</button><button class="iconbtn pv-cart" data-tocart aria-label="روح للسلة">${I.bag}</button></div>
+   <div class="pv-bar"><div class="pv-tot"><small>بالسلة</small><b class="num" data-pvtot="${esc(p.id)}">${money(sum)}</b></div><button class="btn pv-add" data-inc="${esc(p.id+"|"+(unitsFor(p).includes("dozen")?"dozen":unitsFor(p)[0]))}" ${(p.stock|0)<pcsIn(p,unitsFor(p).includes("dozen")?"dozen":unitsFor(p)[0])?"disabled":""}>${I.bag} أضف للسلة</button><button class="iconbtn pv-cart" data-tocart aria-label="روح للسلة">${I.bag}</button></div>
   </div>`;
 }
 function bindProduct(){
@@ -4095,13 +4096,14 @@ function welcomeCheck(){try{if(ls.get("lamsa.welcomed",0))return;const c=S.custo
 /* ---- product page: scroll-to-quantity, quick quantity ---- */
 document.addEventListener("click",e=>{
   const d=e.target.closest("[data-pvdown]");if(d){const t=$(".pvbuy");if(t){t.scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"center"});t.classList.remove("pulse");void t.offsetWidth}return}
-  const qb=e.target.closest("[data-qq]");if(qb){const [id,u,n]=qb.dataset.qq.split("|"),p=byId(id);if(!p)return;const k=id+"|"+u,cur=S.cart[k]||0,want=+n;
+  const qb=e.target.closest("[data-qq]");if(qb){const [id,u,n]=qb.dataset.qq.split("|"),p=byId(id);if(!p)return;const k=id+"|"+u,cur=S.cart[k]||0,want=(u==="half"&&cur>0)?0:+n;
     const others=pcsInCart(id)-cur*pcsIn(p,u);if(others+want*pcsIn(p,u)>stockPcs(p)){toast("هذا أكثر من المتوفر بالمخزن");sfx("err");return}
     S.cart[k]=want;saveCart();refreshKey(k);document.querySelectorAll(`[data-qq^="${CSS.escape(id+"|"+u+"|")}"]`).forEach(x=>x.setAttribute("aria-pressed",x===qb));addedFx(k,null);return}
   const vb=e.target.closest("[data-pvvideo]");if(vb){openReels(vb.dataset.pvvideo)}
 });
 function qqHTML(p){if(isBundle(p))return "";const us=unitsFor(p),u=us.includes("dozen")?"dozen":us[0],q=S.cart[p.id+"|"+u]||0;
-  return `<div class="qq"><span>كمية سريعة (${UNITS[u].n}):</span>${[1,2,5,10,20].map(n=>`<button data-qq="${esc(p.id)}|${u}|${n}" aria-pressed="${q===n}">${n}</button>`).join("")}</div>`}
+  const hq=S.cart[p.id+"|half"]||0, half=u==="dozen"&&us.includes("half")?`<button class="qq-half" data-qq="${esc(p.id)}|half|1" aria-pressed="${hq>0}">نص درزن${hq>1?` ×${hq}`:""}</button>`:"";
+  return `<div class="qq"><span>كمية سريعة (${UNITS[u].n}):</span>${half}${[1,2,5,10,20].map(n=>`<button data-qq="${esc(p.id)}|${u}|${n}" aria-pressed="${q===n}">${n}</button>`).join("")}</div>`}
 
 /* ---- cart: note per product ---- */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-inote]");if(!b)return;const id=b.dataset.inote;
