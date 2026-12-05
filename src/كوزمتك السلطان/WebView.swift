@@ -9,6 +9,14 @@ func createWebView(container: UIView, WKSMH: WKScriptMessageHandler, WKND: WKNav
     let config = WKWebViewConfiguration()
     let userContentController = WKUserContentController()
 
+    let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    let versionScript = WKUserScript(
+        source: "window.NATIVE_APP_VERSION='\(appVersion)';window.NATIVE_PLATFORM='ios';",
+        injectionTime: .atDocumentStart,
+        forMainFrameOnly: true
+    )
+    userContentController.addUserScript(versionScript)
+
     userContentController.add(WKSMH, name: "print")
     userContentController.add(WKSMH, name: "push-subscribe")
     userContentController.add(WKSMH, name: "push-permission-request")

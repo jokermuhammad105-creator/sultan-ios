@@ -1353,6 +1353,27 @@ body.hasgoal .pview{padding-bottom:60px}
 .card .admedit{top:14px;right:14px;width:28px;height:28px}
 .pd-thumb .admedit{top:12px;right:12px}
 
+/* ---- quick-access tile grid (coloured feature cards, admin-managed) ---- */
+.qlgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.qltile{grid-column:span 1;min-height:128px;border-radius:22px;border:0;padding:16px;position:relative;overflow:hidden;text-align:right;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(135deg,var(--g1,#7C4DFF),var(--g2,#5C2CC7));box-shadow:0 10px 24px -10px rgba(0,0,0,.35);isolation:isolate}
+.qltile.full{grid-column:span 2}
+.qltile .qlt-txt{display:flex;flex-direction:column;gap:4px;max-width:70%}
+.qltile .qlt-txt b{color:#fff;font-size:16px;line-height:1.25}
+.qltile .qlt-txt small{color:rgba(255,255,255,.85);font-size:12px}
+.qltile .qlt-ic{position:absolute;bottom:10px;left:10px;width:54px;height:54px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.18)}
+.qltile .qlt-ic img{width:100%;height:100%;object-fit:cover}
+.qltile .qlt-emoji{font-size:28px}
+.qltile::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 100% 100%,rgba(255,255,255,.16),transparent 60%);pointer-events:none;z-index:-1}
+
+/* admin: quick-links list rows */
+.qlswatch{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:18px;overflow:hidden;color:#fff}
+.qlswatch img{width:100%;height:100%;object-fit:cover}
+.iconbtn.sm{width:30px;height:30px;font-size:13px}
+
+/* ---- update-available modal ---- */
+.modalbg{position:fixed;inset:0;background:rgba(10,6,10,.6);display:grid;place-items:center;z-index:400;padding:20px}
+.modalc{background:var(--surface,#fff);border-radius:22px;padding:26px 22px;width:100%;max-width:320px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+
 <style>
 @media print{
   @page{size:A4;margin:12mm}
@@ -1958,6 +1979,7 @@ const IQ={
 };
 const IQ_GOVS=Object.keys(IQ);
 const iqAreas=g=>(IQ[g]||"").split(/[،,]/).map(s=>s.trim()).filter(Boolean);
+function deliveryFee(city){return (city||"")==="بغداد"?5000:6000}
 const normQ=s=>normAr(s).toLowerCase().replace(/[ؤئ]/g,m=>m==="ؤ"?"و":"ي");
 const normAr=s=>String(s||"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"").replace(/\s+/g," ").trim();
 function openPicker(kind){
@@ -2070,7 +2092,7 @@ function adminGoalView(){const g=S.settings.goal||{}, l=S.settings.loyal||{};
    <div class="field"><label for="l_every">الهدية بالطلب رقم</label><input id="l_every" type="number" min="2" max="10" class="num" value="${LOYAL.every}"></div></div>
    <div class="two"><div class="field"><label for="l_pct">خصم الطلب الهدية ٪</label><input id="l_pct" type="number" min="0" max="90" class="num" value="${LOYAL.pct}"></div>
    <label class="sw" style="align-self:end"><input type="checkbox" id="l_fd" ${LOYAL.fd?"checked":""}> <span>+ توصيل مجاني</span></label></div>
-   <div class="field"><label for="g_del">سعر التوصيل العادي (د.ع)</label><input id="g_del" type="number" class="num" value="${Number(S.settings.delivery||0)}"></div>
+   <div class="field"><label for="g_del">سعر التوصيل (تلقائي الآن: بغداد ٥٠٠٠ · باقي المحافظات ٦٠٠٠)</label><input id="g_del" type="number" class="num" value="${Number(S.settings.delivery||0)}" disabled style="opacity:.6"></div>
    <div class="muted" style="font-size:12.5px">التوصيل المجاني بس بطلب الولاء${LOYAL.fd?"":" (مطفي هسه)"}.</div>
    <button class="btn" style="margin-top:12px">حفظ</button></form>`}
 document.addEventListener("submit",async e=>{if(e.target.id!=="gcf")return;e.preventDefault();
@@ -2096,6 +2118,28 @@ async function devLogin(v){
 }
 function devLogout(){try{db&&uid&&db.doc("members/"+uid).delete()}catch(e){}S.devOk=false;S.ownerOk=false;S.customer=guest();ls.set("lamsa.customer",S.customer);S.view="home";render();toast("طلعت من وضع المطور")}
 function applyDev(){const b=document.body;if(!b)return;DEVF.forEach(([k])=>b.classList.toggle("nof-"+k,!F(k)));try{applySeason()}catch(e){}}
+function nativeInfo(){
+  if(typeof window.NATIVE_APP_VERSION==="string"&&window.NATIVE_APP_VERSION) return {platform:"ios",ver:window.NATIVE_APP_VERSION};
+  const m=navigator.userAgent.match(/SultanApp\/([\d.]+)\s*\(Android\)/); if(m) return {platform:"android",ver:m[1]};
+  return null;
+}
+function verLess(a,b){const pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);for(let i=0;i<Math.max(pa.length,pb.length);i++){const x=pa[i]||0,y=pb[i]||0;if(x<y)return true;if(x>y)return false}return false}
+function showUpdatePopup(url){
+  if($("#updpop"))return;
+  const el=document.createElement("div");el.id="updpop";el.className="modalbg";
+  el.innerHTML=`<div class="modalc" style="text-align:center"><span style="font-size:40px;display:block;margin-bottom:10px">🚀</span><h3 style="margin:0 0 8px">في تحديث جديد</h3><p class="muted" style="margin:0 0 18px">نزّل آخر نسخة من ${esc(S.settings.storeName)} حتى تحصل على كل الإصلاحات والميزات الجديدة.</p><a class="btn" href="${esc(url)}" style="display:block;margin-bottom:10px">حدّث الآن</a><button class="link" id="updlater">لاحقاً</button></div>`;
+  document.body.appendChild(el);
+  $("#updlater").onclick=()=>el.remove();
+}
+function checkAppUpdate(){
+  try{
+    const ni=nativeInfo(); if(!ni) return;
+    const d=S.dev||{}, min=(d.minVer||{})[ni.platform], url=(d.storeUrl||{})[ni.platform];
+    if(!min||!url) return;
+    if(!verLess(ni.ver,min)) return;
+    showUpdatePopup(url);
+  }catch(e){}
+}
 /* returns true when the screen was handled (app stopped) */
 function devGate(app){
   const d=S.dev||{};
@@ -2691,7 +2735,7 @@ function totals(){
   if(S.coupon){const r=couponCheck(S.coupon,sub);if(r.c){coupon=r.c;disc=r.c.type==="percent"?Math.round(sub*r.c.value/100):Math.min(sub,Number(r.c.value)||0)}}
   const prize=items.length?prizeLive():null, wfd=!!(prize&&prize.k==="fd"), wheelDisc=!prize?0:(prize.k==="pct"||/^p\d/.test(prize.k))?Math.round(sub*(Number(prize.v)||0)/100):prize.k==="amt"?Math.min(sub,Number(prize.v)||0):0;
   const loyal=F("loyalty")&&items.length&&loyalCount()%LOYAL.every===LOYAL.every-1&&sub>=LOYAL.min, loyalDisc=loyal?Math.round(sub*LOYAL.pct/100):0;
-  const free=0, del=items.length?((loyal&&LOYAL.fd)?0:Number(S.settings.delivery||0)):0;
+  const free=0, del=items.length?((loyal&&LOYAL.fd)?0:deliveryFee(S.customer.city)):0;
   const units=items.reduce((a,x)=>a+x.q*pcsIn(x.p,x.u),0);
   const minOrder=cfgMin(), short=r2(Math.max(0,minOrder-sub));
   return {items,sub,disc,coupon,prize,wfd,wheelDisc,loyal,loyalDisc,del,free,total:r2(Math.max(0,sub-disc-wheelDisc-loyalDisc)+del),units,minOrder,short};
@@ -2806,7 +2850,7 @@ function dashData(){
   };
 }
 function adminTabs(){
-  const all=[["dash","الأرقام","dash"],["orders","الطلبيات","orders"],["products","المواد","products"],["stock","المخزن","stock"],["chats","المحادثات","orders"],["customers","الزبائن","dash"],["home","الواجهة","owner"],["wheel","عجلة الحظ","owner"],["goal","التحفيز والولاء","owner"],["offers","العروض والإشعارات","offers"],["coupons","الكوبونات","offers"],["staff","الموظفين","owner"],["settings","الإعدادات","owner"]];
+  const all=[["dash","الأرقام","dash"],["orders","الطلبيات","orders"],["products","المواد","products"],["stock","المخزن","stock"],["chats","المحادثات","orders"],["customers","الزبائن","dash"],["home","الواجهة","owner"],["qlinks","روابط سريعة","owner"],["wheel","عجلة الحظ","owner"],["goal","التحفيز والولاء","owner"],["offers","العروض والإشعارات","offers"],["coupons","الكوبونات","offers"],["staff","الموظفين","owner"],["settings","الإعدادات","owner"]];
   return all.filter(([,,p])=>p==="owner"?S.isOwner:can(p)).filter(([k])=>S.isDev||!(S.dev&&S.dev.tabs&&S.dev.tabs[k]===false)).map(([k,l])=>[k,l]);
 }
 function firstTab(){const t=adminTabs();return t.length?t[0][0]:"dash"}
@@ -2904,6 +2948,7 @@ function adminView(){
   } else if(S.adminTab==="home"){ body=noDb+adminHomeView();
   } else if(S.adminTab==="wheel"){ body=noDb+adminWheelView();
   } else if(S.adminTab==="goal"){ body=noDb+adminGoalView();
+  } else if(S.adminTab==="qlinks"){ body=noDb+adminQlinksView();
   } else {
     const s=S.settings;
     body=`${noDb}<form id="setf">
@@ -2916,20 +2961,23 @@ function adminView(){
     <div class="field"><label for="s_fb">رابط فيسبوك (اختياري)</label><input id="s_fb" dir="ltr" value="${esc(s.facebook||"")}" placeholder="https://facebook.com/..."></div>
     <div class="field"><label for="s_camp">شارة العرض بالصفحة الرئيسية</label><input id="s_camp" value="${esc(s.campaign||"")}" placeholder="مثلاً: أسبوع الجمال"></div>
     <div class="field"><label for="s_flash">نهاية عروض الفلاش (المنتجات اللي إلها سعر قبل الخصم)</label><input id="s_flash" type="datetime-local" value="${esc(s.flashEnds||"")}"><span class="muted" style="font-size:12px">اتركه فارغ حتى يختفي قسم الفلاش.</span></div>
-    <div class="two"><div class="field"><label for="s_del">أجرة التوصيل</label><input id="s_del" type="number" min="0" step="250" value="${esc(s.delivery)}"></div>
+    <div class="two"><div class="field"><label for="s_del">أجرة التوصيل (تلقائي: بغداد ٥٠٠٠ · باقي المحافظات ٦٠٠٠)</label><input id="s_del" type="number" min="0" step="250" value="${esc(s.delivery)}" disabled style="opacity:.6"></div>
     <input id="s_free" type="hidden" value="0"></div>
     <div class="field"><label for="s_min">أقل مبلغ للطلب</label><input id="s_min" type="number" min="0" step="250" value="${esc(cfgMin())}"></div>
     <div class="field"><label for="s_cur">العملة</label><input id="s_cur" value="${esc(s.currency)}"></div>
     <div class="field"><label for="s_ban">الشعار بالصفحة الرئيسية</label><input id="s_ban" value="${esc(s.banner)}"></div>
     <div class="field"><label for="s_cities">المحافظات المتاحة للتوصيل (افصل بفاصلة)</label><textarea id="s_cities">${esc(s.cities)}</textarea></div>
     <div class="field"><label for="s_ret">سياسة الإرجاع والتبديل</label><textarea id="s_ret" style="min-height:130px">${esc(s.returnPolicy)}</textarea></div>
+    <div class="field"><label for="s_branches">الفروع (سطر لكل فرع: الاسم | العنوان | الهاتف | رابط الخريطة)</label><textarea id="s_branches" style="min-height:90px" placeholder="الفرع الرئيسي | حي أور، بغداد | 07700076075 | https://maps.app.goo.gl/...">${esc((s.branches||[]).map(b=>[b.name,b.addr,b.phone,b.mapUrl].map(x=>x||"").join(" | ")).join("\n"))}</textarea></div>
     <button class="btn" ${db?"":"disabled"}>حفظ الإعدادات</button></form>`;
   }
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="font-size:22px">لوحة الإدارة</h2><span class="status s3">${S.isOwner?"المدير":esc(S.customer.name||"موظف")}</span></div>
   <div class="chips">${tabs.map(([k,l])=>`<button class="chip" data-atab="${k}" aria-pressed="${S.adminTab===k}">${l}</button>`).join("")}</div>${body}`;
 }
 
-async function notifyAll(n){ if(!db) return; pushQueue({type:"all",title:n.title||"",body:n.body||"",img:n.img||n.image||""}); try{await db.collection("notifications").add({...n,at:Date.now(),sent:false})}catch(e){toast("ما انرسل الإشعار: "+(e.message||""))} }
+async function notifyAll(n){ if(!db) return;
+  let img=n.img||n.image||""; if(!img&&n.productId){const p=byId(n.productId);if(p){const L=imgsOf(p);if(L.length)img=L[0]}}
+  pushQueue({type:"all",title:n.title||"",body:n.body||"",img}); try{await db.collection("notifications").add({...n,img,at:Date.now(),sent:false})}catch(e){toast("ما انرسل الإشعار: "+(e.message||""))} }
 function notifEditOpen(n){
   openSheet(`<form id="enf" style="padding:4px 4px 2px">
     <h3 style="margin:0 0 12px">تعديل الإشعار قبل الإرسال</h3>
@@ -3342,6 +3390,11 @@ function bindCommon(){
   app.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{S.pay=b.dataset.pay;app.querySelectorAll("[data-pay]").forEach(x=>x.setAttribute("aria-pressed",x===b));updateBuyLink()});
   app.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>ask(b.dataset.ask));
   app.querySelectorAll("[data-atab]").forEach(b=>b.onclick=()=>{S.adminTab=b.dataset.atab;render()});
+  app.querySelectorAll("[data-qladd]").forEach(b=>b.onclick=()=>qlinkForm(null));
+  app.querySelectorAll("[data-qledit]").forEach(b=>b.onclick=()=>qlinkForm(+b.dataset.qledit));
+  app.querySelectorAll("[data-qldel]").forEach(b=>b.onclick=async()=>{const idx=+b.dataset.qldel;const arr=((S.qlinks&&S.qlinks.items)||[]).slice();arr.splice(idx,1);await saveQlinks(arr)});
+  app.querySelectorAll("[data-qlup]").forEach(b=>b.onclick=async()=>{const idx=+b.dataset.qlup;const arr=((S.qlinks&&S.qlinks.items)||[]).slice();if(idx>0){const t=arr[idx-1];arr[idx-1]=arr[idx];arr[idx]=t;await saveQlinks(arr)}});
+  app.querySelectorAll("[data-qldown]").forEach(b=>b.onclick=async()=>{const idx=+b.dataset.qldown;const arr=((S.qlinks&&S.qlinks.items)||[]).slice();if(idx<arr.length-1){const t=arr[idx+1];arr[idx+1]=arr[idx];arr[idx]=t;await saveQlinks(arr)}});
   app.querySelectorAll("[data-ofilter]").forEach(b=>b.onclick=()=>{S.orderFilter=b.dataset.ofilter;render()});
   app.querySelectorAll("[data-editp]").forEach(b=>b.onclick=()=>{if(can("products"))productForm(S.products.find(p=>p.id===b.dataset.editp));else if(can("stock")){S.adminTab="stock";render()}else toast("ما عندك صلاحية تعديل المواد")});
   app.querySelectorAll("[data-newp]").forEach(b=>b.onclick=()=>productForm(null));
@@ -3370,7 +3423,8 @@ function bindCommon(){
     r.addEventListener("mouseenter",show);r.addEventListener("click",show);r.addEventListener("mouseleave",()=>tip.hidden=true)})});
   // admin: settings
   const setf=$("#setf"); if(setf) setf.onsubmit=async e=>{e.preventDefault();if(!db)return;
-    const d={theme:$("#s_theme").value,storeName:$("#s_name").value.trim()||"كوزمتك السلطان",tagline:$("#s_tag").value.trim(),whatsapp:$("#s_wa").value.replace(/\D/g,""),telegram:$("#s_tg").value.trim(),instagram:$("#s_ig").value.trim(),facebook:$("#s_fb").value.trim(),delivery:Number($("#s_del").value||0),freeOver:Number($("#s_free").value||0),campaign:$("#s_camp").value.trim(),flashEnds:$("#s_flash").value||"",minOrder:Number($("#s_min").value||0),v2:true,currency:$("#s_cur").value.trim()||"د.ع",banner:$("#s_ban").value.trim(),cities:$("#s_cities").value.trim(),returnPolicy:$("#s_ret").value.trim()};
+    const d={theme:$("#s_theme").value,storeName:$("#s_name").value.trim()||"كوزمتك السلطان",tagline:$("#s_tag").value.trim(),whatsapp:$("#s_wa").value.replace(/\D/g,""),telegram:$("#s_tg").value.trim(),instagram:$("#s_ig").value.trim(),facebook:$("#s_fb").value.trim(),delivery:Number($("#s_del").value||0),freeOver:Number($("#s_free").value||0),campaign:$("#s_camp").value.trim(),flashEnds:$("#s_flash").value||"",minOrder:Number($("#s_min").value||0),v2:true,currency:$("#s_cur").value.trim()||"د.ع",banner:$("#s_ban").value.trim(),cities:$("#s_cities").value.trim(),returnPolicy:$("#s_ret").value.trim(),
+      branches:$("#s_branches").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const a=l.split("|").map(x=>(x||"").trim());return {name:a[0]||"",addr:a[1]||"",phone:a[2]||"",mapUrl:a[3]||""}})};
     if(!/^\d{10,15}$/.test(d.whatsapp)){toast("رقم الواتساب لازم يكون بالصيغة الدولية مثل 9647xxxxxxxxx");return}
     try{const {adminCodeHash:_x,...cur}=S.settings;await db.doc("settings/store").set({...cur,...d});toast("انحفظت الإعدادات")}catch(err){toast("ما انحفظت: "+(err.message||""))}};
   // admin: broadcast
@@ -4161,11 +4215,109 @@ document.addEventListener("click",e=>{const x=e.target.closest("[data-iex]"),s=e
 
 /* ---- all brands page ---- */
 function brandBubble(b,c,n){const lg=brandLogo(b);return `<button class="brand-c bpg" data-brandgo="${esc(b)}"><span class="bc ${lg?"hasimg":""} ${brandIsItem(b)?"isitem":""}" style="--bc:${esc(c)}">${lg?`<img src="${esc(lg)}" alt="${esc(b)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('hasimg');this.replaceWith(document.createTextNode('${esc(b.split(" ")[0])}'))">`:esc(b.split(" ")[0])}</span><span class="bl">${esc(b)}</span>${n?`<small class="bn num">${n} منتج</small>`:""}</button>`}
+function qlGo(ac){
+  if(!ac) return; const i=String(ac).indexOf(":"); const type=i<0?ac:ac.slice(0,i), val=i<0?"":ac.slice(i+1);
+  if(type==="url"&&val){window.open(val,"_blank","noopener");return}
+  if(type==="section"&&val){openSection(val);return}
+  if(type==="view"&&val){S.justOrdered=null;S.view=val;render();window.scrollTo(0,0);return}
+  if(type==="wheel"){openWheel();return}
+  if(type==="chat"){openChat();return}
+  if(type==="about"){aboutSheet();return}
+  if(type==="branches"){branchesSheet();return}
+  if(type==="imgsearch"){openImgSearch();return}
+  if(type==="whatsapp"){const u=S.settings.whatsapp;if(u)window.open(waTo(u,"مرحبا"),"_blank","noopener");return}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-qlgo]");if(b)qlGo(b.dataset.qlgo)});
+function branchesSheet(){
+  const L=S.settings.branches||[];
+  if(!L.length){locationSheet();return}
+  openSheet(`<h3 style="font-size:20px;margin-bottom:10px">فروعنا</h3>${L.map(b=>`<div class="panel" style="margin:0 0 10px"><b style="display:block;margin-bottom:4px">${esc(b.name||"")}</b>${b.addr?`<p style="margin:0 0 8px">📍 ${esc(b.addr)}</p>`:""}<div style="display:flex;gap:10px;flex-wrap:wrap">${b.mapUrl?`<a class="btn sm ghost" href="${esc(b.mapUrl)}" target="_blank" rel="noopener">افتح على الخريطة</a>`:""}${b.phone?`<a class="btn sm ghost" href="tel:${esc(b.phone)}">اتصال</a>`:""}</div></div>`).join("")}`);
+}
+function qlTile(q){
+  const img=q.img?`<img src="${esc(q.img)}" alt="" loading="lazy">`:"";
+  return `<button class="qltile ${q.size==="2"?"full":""}" data-qlgo="${esc(q.action||"")}" style="--g1:${esc(q.c1||"#7C4DFF")};--g2:${esc(q.c2||"#5C2CC7")}">
+   <span class="qlt-txt"><b>${esc(q.title||"")}</b>${q.sub?`<small>${esc(q.sub)}</small>`:""}</span>
+   <span class="qlt-ic">${img||`<span class="qlt-emoji">${esc(q.icon||"✨")}</span>`}</span></button>`;
+}
+function qlinksBlock(){
+  const L=(S.qlinks&&S.qlinks.items)||[]; if(!L.length) return "";
+  return `<div class="qlgrid">${L.map(qlTile).join("")}</div>`;
+}
+async function saveQlinks(items){if(!db)return;try{await db.doc("settings/quicklinks").set({items});S.qlinks={items};toast("انحفظ")}catch(e){toast("ما انحفظ: "+(e.message||""))}}
+let __qlSeeded=false;
+function seedQlinks(){if(__qlSeeded)return;__qlSeeded=true;
+  db.doc("settings/quicklinks").set({items:[
+   {title:"البحث بالصورة",sub:"صوّر المنتج ولگيه",icon:"📷",c1:"#2E7CF6",c2:"#1C4FC0",size:"1",action:"imgsearch"},
+   {title:"فروعنا",sub:"تعال زورنا",icon:"📍",c1:"#1DAA61",c2:"#0E7A43",size:"1",action:"branches"},
+   {title:"البكجات",sub:"بكجات جاهزة بسعر واحد",icon:"🎁",c1:"#D0268A",c2:"#8E1760",size:"2",action:"section:packages"}
+  ]}).catch(()=>{})}
+let qlEdImg="";
+function qlinkForm(i){
+  const L=(S.qlinks&&S.qlinks.items)||[]; const q=i!=null?L[i]:null;
+  qlEdImg=(q&&q.img)||"";
+  const ac=(q&&q.action)||"section:packages"; const ix=ac.indexOf(":"); const acType=ix<0?ac:ac.slice(0,ix), acVal=ix<0?"":ac.slice(ix+1);
+  openSheet(`<form id="qlf" style="padding:4px 4px 2px">
+   <h3 style="margin:0 0 12px">${q?"تعديل البطاقة":"بطاقة جديدة"}</h3>
+   <div class="field"><label for="ql_title">العنوان</label><input id="ql_title" required maxlength="24" value="${esc((q&&q.title)||"")}"></div>
+   <div class="field"><label for="ql_sub">العنوان الفرعي (اختياري)</label><input id="ql_sub" maxlength="30" value="${esc((q&&q.sub)||"")}"></div>
+   <div class="two"><div class="field"><label for="ql_c1">اللون الأول</label><input id="ql_c1" type="color" value="${esc((q&&q.c1)||"#7C4DFF")}"></div>
+   <div class="field"><label for="ql_c2">اللون الثاني</label><input id="ql_c2" type="color" value="${esc((q&&q.c2)||"#5C2CC7")}"></div></div>
+   <div class="field"><label for="ql_icon">إيموجي (إذا ما رفعت صورة)</label><input id="ql_icon" maxlength="4" value="${esc((q&&q.icon)||"✨")}"></div>
+   <div class="field"><label>صورة البطاقة (اختياري)</label><div id="ql_imgbox">${qlEdImg?`<span class="ie main"><img src="${esc(qlEdImg)}" alt=""><button type="button" class="x" id="ql_imgdel">✕</button></span>`:""}</div><input id="ql_imgfile" type="file" accept="image/*"></div>
+   <div class="field"><label for="ql_size">حجم البطاقة</label><select id="ql_size"><option value="1" ${(!q||q.size!=="2")?"selected":""}>نص العرض</option><option value="2" ${q&&q.size==="2"?"selected":""}>العرض الكامل</option></select></div>
+   <div class="field"><label for="ql_act">وين توديه</label><select id="ql_act">
+    <option value="imgsearch" ${acType==="imgsearch"?"selected":""}>البحث بالصورة</option>
+    <option value="branches" ${acType==="branches"?"selected":""}>فروعنا</option>
+    <option value="section" ${acType==="section"?"selected":""}>قسم منتجات</option>
+    <option value="view" ${acType==="view"?"selected":""}>صفحة بالتطبيق</option>
+    <option value="wheel" ${acType==="wheel"?"selected":""}>عجلة الحظ</option>
+    <option value="chat" ${acType==="chat"?"selected":""}>محادثة المتجر</option>
+    <option value="about" ${acType==="about"?"selected":""}>من نحن</option>
+    <option value="whatsapp" ${acType==="whatsapp"?"selected":""}>واتساب المتجر</option>
+    <option value="url" ${acType==="url"?"selected":""}>رابط خارجي</option>
+   </select></div>
+   <div class="field" id="ql_valwrap"></div>
+   <div class="two" style="margin-top:6px">${q?`<button type="button" class="btn ghost" id="ql_del" style="color:var(--danger)">حذف</button>`:"<span></span>"}<button class="btn" id="ql_save">حفظ</button></div>
+  </form>`);
+  const valBox=()=>{
+    const t=$("#ql_act").value, box=$("#ql_valwrap");
+    if(t==="section") box.innerHTML=`<label for="ql_val">القسم</label><select id="ql_val">${Object.entries(SECTIONS).map(([k,sec])=>`<option value="${k}" ${acType==="section"&&acVal===k?"selected":""}>${esc(sec.name)}</option>`).join("")}</select>`;
+    else if(t==="view") box.innerHTML=`<label for="ql_val">الصفحة</label><select id="ql_val">${[["home","الرئيسية"],["cart","السلة"],["account","حسابي"],["reels","ريلز"],["brands","البراندات"]].map(([k,l])=>`<option value="${k}" ${acType==="view"&&acVal===k?"selected":""}>${l}</option>`).join("")}</select>`;
+    else if(t==="url") box.innerHTML=`<label for="ql_val">الرابط</label><input id="ql_val" dir="ltr" placeholder="https://" value="${acType==="url"?esc(acVal||""):""}">`;
+    else box.innerHTML="";
+  };
+  valBox(); $("#ql_act").onchange=valBox;
+  const bindImgDel=()=>{const d=$("#ql_imgdel");if(d)d.onclick=()=>{qlEdImg="";$("#ql_imgbox").innerHTML=""}};
+  bindImgDel();
+  const fi=$("#ql_imgfile"); if(fi)fi.onchange=async()=>{const f=fi.files[0];if(!f)return;toast("جاري رفع الصورة…");try{qlEdImg=await uploadImage(f,500);$("#ql_imgbox").innerHTML=`<span class="ie main"><img src="${esc(qlEdImg)}" alt=""><button type="button" class="x" id="ql_imgdel">✕</button></span>`;bindImgDel()}catch(e){toast("ما انرفعت الصورة")}};
+  const del=$("#ql_del"); if(del)del.onclick=async()=>{if(i==null)return;const arr=L.slice();arr.splice(i,1);await saveQlinks(arr);closeSheet()};
+  $("#qlf").onsubmit=async e=>{e.preventDefault();
+    const t=$("#ql_act").value, vEl=$("#ql_val"), v=vEl?vEl.value:"";
+    const item={title:$("#ql_title").value.trim(),sub:$("#ql_sub").value.trim(),c1:$("#ql_c1").value,c2:$("#ql_c2").value,icon:$("#ql_icon").value.trim()||"✨",img:qlEdImg,size:$("#ql_size").value,action:v?`${t}:${v}`:t};
+    if(!item.title){toast("اكتب عنوان");return}
+    const arr=L.slice(); if(i!=null)arr[i]=item; else arr.push(item);
+    await saveQlinks(arr); closeSheet();
+  };
+}
+function adminQlinksView(){
+  const L=(S.qlinks&&S.qlinks.items)||[];
+  return `<button class="btn" type="button" data-qladd style="margin-bottom:10px">+ إضافة بطاقة</button>
+  <div class="panel" style="margin-top:0">${L.length?L.map((q,idx)=>`<div class="arow" style="align-items:center">
+   <span class="qlswatch" style="background:linear-gradient(135deg,${esc(q.c1||"#7C4DFF")},${esc(q.c2||"#5C2CC7")})">${q.img?`<img src="${esc(q.img)}" alt="">`:esc(q.icon||"✨")}</span>
+   <div style="flex:1;min-width:0"><b style="display:block;font-size:14px">${esc(q.title||"بدون عنوان")}</b><small class="muted">${esc(q.sub||"")}</small></div>
+   <div style="display:flex;gap:4px">
+    <button class="iconbtn sm" type="button" data-qlup="${idx}" ${idx===0?"disabled":""} aria-label="فوق">▲</button>
+    <button class="iconbtn sm" type="button" data-qldown="${idx}" ${idx===L.length-1?"disabled":""} aria-label="تحت">▼</button>
+    <button class="iconbtn sm" type="button" data-qledit="${idx}" aria-label="تعديل">✎</button>
+    <button class="iconbtn sm" type="button" data-qldel="${idx}" aria-label="حذف" style="color:var(--danger)">✕</button>
+   </div></div>`).join(""):`<p class="muted" style="margin:0">ماكو بطاقات بعد. اضغط «+ إضافة بطاقة».</p>`}</div>`;
+}
 function catsView(){
   const s=S.settings;
   const soc=[["telegram",s.telegram,"✈️","تلكرام"],["instagram",s.instagram,"📷","انستكرام"],["whatsapp",s.whatsapp?waTo(s.whatsapp,"مرحبا"):"","💬","واتساب"],["facebook",s.facebook,"📘","فيسبوك"]].filter(x=>x[1]);
   return `<div class="bview"><div style="height:52px"></div>
   <div class="sechero" style="--g1:#FFE0EA;--g2:#FFC4D8"><span class="secic" style="font-size:34px">🗂️</span><div style="min-width:0"><h2>الأقسام</h2><p>تصفّح كل أقسام ${esc(s.storeName)}</p></div></div>
+  ${qlinksBlock()}
   <div class="srow" style="margin-top:14px"><div class="srow-in">${secTile("all","الكل")}${Object.entries(SECTIONS).map(([k,sec])=>secTile(k,secName(k,sec.name))).join("")}</div></div>
   ${soc.length?`<div class="setgrp" style="margin-top:22px"><span class="setl">تابعونا</span>${soc.map(([k,url,ic,label])=>`<a class="setrow" href="${esc(url)}" target="_blank" rel="noopener"><span class="sic" aria-hidden="true">${ic}</span><span class="stx">${esc(label)}</span><span class="sv">‹</span></a>`).join("")}</div>`:""}
   </div>`;
@@ -4315,9 +4467,10 @@ render();
     },()=>setTimeout(subP,3000));subP();
     db.doc("settings/store").onSnapshot(snap=>{if(snap.exists){S.settings={...DEFAULT_SETTINGS,...snap.data()};window.__storeTheme=S.settings.theme==="rose"?"pink":S.settings.theme;applyTheme();ensureAdminSubs();if(S.isOwner)migrateSettings();render()}},()=>{});
     db.collection("banners").onSnapshot(sn=>{S.banners=sn.docs.map(x=>({id:x.id,...x.data()}));if(S.view==="home"||S.view==="admin")render()},()=>{});
-    db.doc("settings/dev").onSnapshot(sn=>{S.dev=sn.exists?(sn.data()||{}):{};applyDev();render()},()=>{});
+    db.doc("settings/dev").onSnapshot(sn=>{S.dev=sn.exists?(sn.data()||{}):{};applyDev();render();if(!window.__updChecked){window.__updChecked=true;setTimeout(checkAppUpdate,800)}},()=>{});
     db.doc("settings/brands").onSnapshot(sn=>{S.brandImg=sn.exists?(sn.data().map||{}):{};render()},()=>{});
     db.doc("settings/sections").onSnapshot(sn=>{S.secOv=sn.exists?(sn.data().map||{}):{};render()},()=>{});
+    db.doc("settings/quicklinks").onSnapshot(sn=>{S.qlinks=sn.exists?(sn.data()||{items:[]}):{items:[]};if(!sn.exists&&S.isOwner)seedQlinks();if(S.view==="cats"||(S.view==="admin"&&S.adminTab==="qlinks"))render()},()=>{});
     db.collection("coupons").onSnapshot(snap=>{S.coupons=snap.docs.map(x=>({id:x.id,...x.data()}));if(S.view==="cart"||S.view==="admin")render()},()=>{});
     db.collection("notifications").orderBy("at","desc").limit(30).onSnapshot(snap=>{
       const prev=new Set(S.notifs.map(n=>n.id));

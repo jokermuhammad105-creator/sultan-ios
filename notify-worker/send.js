@@ -62,16 +62,24 @@ async function main() {
       continue;
     }
 
+    const image = n.img || n.image || "";
+
     let sentCount = 0;
     for (const group of chunk(tokens, 500)) {
       const message = {
         tokens: group,
-        notification: { title, body },
+        notification: { title, body, ...(image ? { image } : {}) },
         webpush: {
-          notification: { icon: "/icons/icon-192.png", dir: "rtl", lang: "ar" },
+          notification: {
+            icon: "/icons/icon-192.png",
+            dir: "rtl",
+            lang: "ar",
+            ...(image ? { image } : {}),
+          },
           fcmOptions: { link: `https://sultan-cosmetics-756ce.web.app${link}` },
         },
         data: { link },
+        ...(image ? { apns: { fcmOptions: { imageUrl: image } } } : {}),
       };
       try {
         const resp = await admin.messaging().sendEachForMulticast(message);
