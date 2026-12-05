@@ -595,10 +595,10 @@ h1,h2,h3{font-weight:700;letter-spacing:-.2px}
 .cd.cdm{display:inline-flex;gap:3px;direction:ltr;white-space:nowrap;flex:none;font-family:var(--body);font-variant-numeric:tabular-nums}
 .cd.cdm span{background:var(--soft);color:var(--pinktext);border-radius:6px;padding:1px 5px;font-size:12px;font-weight:700}
 .hblock .hscroll .card{flex:0 0 160px}
-.cprice{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;width:100%;margin-top:6px;padding:8px 10px;border:0;border-radius:14px;background:var(--soft);color:var(--fg);font:inherit;text-align:right;cursor:pointer}
-.cprice .cp-l{font-size:12px;font-weight:600;color:var(--muted)}
-.cprice .cp-l small{font-size:11px}
-.cprice b{font-size:15px;font-weight:800;color:var(--pinktext);margin-inline-start:auto}
+.cdoz{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;width:100%;margin-top:6px;padding:8px 10px;border:0;border-radius:14px;background:var(--soft);color:var(--fg);font:inherit;text-align:right;cursor:pointer}
+.cdoz .cp-l{font-size:12px;font-weight:600;color:var(--muted)}
+.cdoz .cp-l small{font-size:11px}
+.cdoz b{font-size:15px;font-weight:800;color:var(--pinktext);margin-inline-start:auto}
 .card .info[data-open]{cursor:pointer}
 .brands.hblock .brow{margin-top:0}
 .bc{width:64px;height:64px;font-size:13px}
@@ -2467,7 +2467,7 @@ function card(p,reason){
   <div class="info" data-open="${esc(p.id)}"><span class="bname"><span>${esc(p.brand||"")}</span>${r?`<span class="stars num">★ ${r.avg.toFixed(1)}</span>`:""}</span><span class="pname">${esc(p.name)}</span>
   <span class="packline num">${out?`<b class="stock-low">نفدت الكمية</b>`:isBundle(p)?`بكج · ${bundleItems(p).length} أصناف`:esc(p.cat||"")}</span>
   ${reason?`<span class="reason">${esc(reason)}</span>`:""}
-  ${(()=>{const us=unitsFor(p),u=us.includes("dozen")?"dozen":us[0];return `<button class="cprice" data-open="${esc(p.id)}"><span class="cp-l">${UNITS[u].n}${u!=="bundle"?` <small class="num">(${pcsIn(p,u)})</small>`:""}</span><b class="num">${money(priceOf(p,u))}</b></button>`})()}</div></div>
+  ${(()=>{const us=unitsFor(p),u=us.includes("dozen")?"dozen":us[0];return `<button class="cdoz" data-open="${esc(p.id)}"><span class="cp-l">${UNITS[u].n}${u!=="bundle"?` <small class="num">(${pcsIn(p,u)})</small>`:""}</span><b class="num">${money(priceOf(p,u))}</b></button>`})()}</div></div>
   <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${fav}" aria-label="${fav?"إزالة من المفضلة":"إضافة للمفضلة"}">${I.heart}</button>${can("products")?`<button class="admedit" data-admedit="${esc(p.id)}" aria-label="تعديل المنتج">${I.edit}</button>`:""}</div>`;
 }
 /* live stepper updates without re-rendering the page */
