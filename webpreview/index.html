@@ -1380,6 +1380,10 @@ body.hasgoal .pview{padding-bottom:60px}
 .socrow .sic svg{width:100%;height:100%;display:block}
 .socrow .stx{font-size:16px;font-weight:800}
 
+/* ---- admin panel: hamburger menu instead of the tab-chip row ---- */
+.atabbar{display:flex;align-items:center;gap:10px;margin:10px 0 14px}
+.atabbar .atabcur{font-size:16px;font-weight:800}
+
 <style>
 @media print{
   @page{size:A4;margin:12mm}
@@ -2977,8 +2981,13 @@ function adminView(){
     <div class="field"><label for="s_branches">الفروع (سطر لكل فرع: الاسم | العنوان | الهاتف | رابط الخريطة)</label><textarea id="s_branches" style="min-height:90px" placeholder="الفرع الرئيسي | حي أور، بغداد | 07700076075 | https://maps.app.goo.gl/...">${esc((s.branches||[]).map(b=>[b.name,b.addr,b.phone,b.mapUrl].map(x=>x||"").join(" | ")).join("\n"))}</textarea></div>
     <button class="btn" ${db?"":"disabled"}>حفظ الإعدادات</button></form>`;
   }
+  const curLbl=(tabs.find(([k])=>k===S.adminTab)||[,"القائمة"])[1];
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="font-size:22px">لوحة الإدارة</h2><span class="status s3">${S.isOwner?"المدير":esc(S.customer.name||"موظف")}</span></div>
-  <div class="chips">${tabs.map(([k,l])=>`<button class="chip" data-atab="${k}" aria-pressed="${S.adminTab===k}">${l}</button>`).join("")}</div>${body}`;
+  <div class="atabbar"><button class="iconbtn" data-atabmenu aria-label="أقسام الإدارة" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><b class="atabcur">${esc(curLbl)}</b></div>${body}`;
+}
+function adminTabsSheet(){
+  const tabs=adminTabs();
+  return `<h3 style="font-size:18px;margin-bottom:10px">أقسام لوحة الإدارة</h3><div class="setgrp" style="margin:0">${tabs.map(([k,l])=>`<button class="setrow" data-atabgo="${k}" aria-pressed="${S.adminTab===k}"><span class="stx">${esc(l)}</span>${S.adminTab===k?'<span class="sv" style="color:var(--plum)">✓</span>':'<span class="sv">‹</span>'}</button>`).join("")}</div>`;
 }
 
 async function notifyAll(n){ if(!db) return;
@@ -3396,6 +3405,7 @@ function bindCommon(){
   app.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{S.pay=b.dataset.pay;app.querySelectorAll("[data-pay]").forEach(x=>x.setAttribute("aria-pressed",x===b));updateBuyLink()});
   app.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>ask(b.dataset.ask));
   app.querySelectorAll("[data-atab]").forEach(b=>b.onclick=()=>{S.adminTab=b.dataset.atab;render()});
+  app.querySelectorAll("[data-atabmenu]").forEach(b=>b.onclick=()=>{openSheet(adminTabsSheet());$("#sbg").querySelectorAll("[data-atabgo]").forEach(x=>x.onclick=()=>{S.adminTab=x.dataset.atabgo;dismissSheet();render()})});
   app.querySelectorAll("[data-qladd]").forEach(b=>b.onclick=()=>qlinkForm(null));
   app.querySelectorAll("[data-qledit]").forEach(b=>b.onclick=()=>qlinkForm(+b.dataset.qledit));
   app.querySelectorAll("[data-qldel]").forEach(b=>b.onclick=async()=>{const idx=+b.dataset.qldel;const arr=((S.qlinks&&S.qlinks.items)||[]).slice();arr.splice(idx,1);await saveQlinks(arr)});
