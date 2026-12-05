@@ -1380,7 +1380,7 @@ body.printing #printArea{display:block!important;background:#fff;min-height:100v
 #printArea .iv-bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;padding:10px 0 12px;background:#fff}
 #printArea .iv-bar .btn{flex:1}
 @media print{#printArea .iv-bar{display:none!important}body.printing #printArea{padding:0;min-height:0}}
-@media (max-width:560px){#printArea .iv-cards{grid-template-columns:1fr}#printArea .iv-bottom{flex-direction:column-reverse}#printArea .iv-sum{width:100%}#printArea .iv-t th,#printArea .iv-t td{padding:6px 5px;font-size:11.5px}#printArea .iv-t .im{width:44px}#printArea .iv-t .im img,#printArea .iv-t .im svg{width:38px;height:38px}}
+@media screen and (max-width:560px){#printArea .iv-cards{grid-template-columns:1fr!important}#printArea .iv-bottom{flex-direction:column-reverse!important}#printArea .iv-sum{width:100%!important}#printArea .iv-t th,#printArea .iv-t td{padding:6px 5px!important;font-size:11.5px!important}#printArea .iv-t th:nth-child(4),#printArea .iv-t td:nth-child(4){display:none}#printArea .iv-t .im{width:44px!important}#printArea .iv-t .im img,#printArea .iv-t .im svg{width:38px!important;height:38px!important}#printArea .iv-top{padding:14px!important}#printArea .iv-logo{width:50px!important;height:50px!important}#printArea .iv-brand h1{font-size:19px!important}#printArea .iv-doc b{font-size:18px!important}}
 .qq .qq-half{font-size:17px;font-weight:800}
 .top{gap:8px}
 .top .iconbtn{width:40px;height:40px;flex:none}
