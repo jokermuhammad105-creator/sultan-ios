@@ -1323,7 +1323,8 @@ body.hasgoal .pview{padding-bottom:60px}
 #splash .sp-glow{position:absolute;z-index:1;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(247,166,195,.65),rgba(247,166,195,0) 68%);animation:spGlow 3.6s ease-in-out both}
 #splash .sp-orbit{position:absolute;inset:0;z-index:1;animation:spSpin 14s linear infinite}
 #splash .sp-o{position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1))}
-#splash .sp-b{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:12px;color:#C2185B;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 6px 16px -8px rgba(194,24,91,.55);opacity:0;transform-origin:0 0;animation:spEmerge .9s cubic-bezier(.2,.9,.25,1.2) var(--d) both,spCounter 14s linear infinite}
+#splash .sp-b{position:absolute;left:0;top:0;width:54px;height:54px;display:grid;place-items:center;border-radius:50%;overflow:hidden;padding:7px;background:#fff;box-shadow:0 6px 16px -8px rgba(194,24,91,.55);opacity:0;transform-origin:0 0;animation:spEmerge .9s cubic-bezier(.2,.9,.25,1.2) var(--d) both,spCounter 14s linear infinite}
+#splash .sp-b img{width:100%;height:100%;object-fit:contain;display:block}
 #splash .sp-name{display:flex;justify-content:center;font-size:30px;letter-spacing:.3px;color:#C2185B;margin:0;animation:none}
 #splash .sp-name i{font-style:normal;display:inline-block;margin:0 5px;opacity:0;animation:spLetter .7s cubic-bezier(.2,.9,.25,1.2) calc(1.5s + var(--k) * .3s) both}
 #splash .sp-tag{animation:spFade .7s ease 2.5s both}
@@ -2441,6 +2442,7 @@ function _render(){
   if(S.view==="reels") bindReels();
   if(S.view==="settings") bindSettings();
   afterRender(app,changed);updateGoal();
+  if(S.dbReady&&!window.__spl){window.__spl=1;try{const L=[...new Set(brandsData().map(([b])=>brandLogo(b)).filter(u=>u&&!/favicons/.test(u)))].slice(0,14);if(L.length>=6)localStorage.setItem("lamsa.splashLogos",JSON.stringify(L))}catch(e){}}
   {const fb=$("#floatback");if(fb){
     const ob=app.querySelector(".pvbar .backbtn");
     if(S.view==="brands"){fb.hidden=false;fb.querySelector("span").textContent="رجوع للرئيسية";fb.onclick=()=>{S.q="";S.secKey=null;S.cat="الكل";S.homeScroll=0;S.view="home";render();window.scrollTo(0,0)}}
@@ -4225,9 +4227,11 @@ const KING_WA="07700076075";
 /* ---- launch splash screen: logo zoom-in + tagline reveal, then dissolve into the app ---- */
 function showSplash(){try{
   const d=document.createElement("div");d.id="splash";
-  const famous=["MAC","Maybelline","L'Oréal","NYX","Huda Beauty","Fenty Beauty","Dior","Chanel","Estée Lauder","Clinique","Rare Beauty","Charlotte Tilbury","NARS","Benefit","Lancôme","Flormar"];
-  const n=famous.length;
-  const ring=famous.map((x,i)=>{const ang=Math.round(i*360/n),r=i%2?150:118;return `<span class="sp-o" style="--a:${ang}deg;--r:${r}px;--d:${(0.35+i*0.09).toFixed(2)}s"><span class="sp-b">${esc(x)}</span></span>`}).join("");
+  let logos=[];try{logos=JSON.parse(localStorage.getItem("lamsa.splashLogos")||"[]")}catch(e){}
+  if(logos.length<8)logos=[...new Set([...logos,...Object.values(BRAND_LOGO).filter(u=>/wikimedia/.test(u))])];
+  logos=logos.slice(0,14);
+  const n=logos.length||1;
+  const ring=logos.map((u,i)=>{const ang=Math.round(i*360/n),r=i%2?150:120;return `<span class="sp-o" style="--a:${ang}deg;--r:${r}px;--d:${(0.35+i*0.1).toFixed(2)}s"><span class="sp-b"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.sp-o').remove()"></span></span>`}).join("");
   const nm=String(S.settings.storeName||"").split(" ").map((w,i)=>`<i style="--k:${i}">${esc(w)}</i>`).join(" ");
   d.innerHTML=`<div class="sp-stage"><div class="sp-orbit">${ring}</div><span class="sp-ring"></span><span class="sp-glow"></span><span class="sp-logo"><img src="${LOGO}" alt=""></span></div><h1 class="sp-name">${nm}</h1><p class="sp-tag">${esc(S.settings.tagline||"")}</p>`;
   document.body.appendChild(d);
