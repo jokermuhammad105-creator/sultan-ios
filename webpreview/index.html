@@ -1304,7 +1304,8 @@ body.hasgoal .pview{padding-bottom:60px}
 #splash .sp-tag{font-size:13px;color:var(--muted,#8A7A82);margin:0;animation:spFade .55s ease .48s both}
 #splash .sp-bar{width:38px;height:3px;border-radius:3px;background:var(--line,#eee);margin-top:16px;overflow:hidden;animation:spFade .4s ease .6s both}
 #splash .sp-bar i{display:block;height:100%;width:40%;background:var(--plum,#B23A6B);animation:spBar 1s ease-in-out infinite}
-#splash{background:radial-gradient(120% 80% at 50% 40%,#FFF1F6 0%,var(--bg,#FFF7FA) 55%,#FFE4EE 100%);overflow:hidden}
+#splash{background:radial-gradient(120% 80% at 50% 40%,#FFFFFF 0%,#FFF1F6 45%,#FFD6E4 100%)!important;overflow:hidden}
+#splash .sp-tag{color:#8B7280!important}
 #splash .sp-stage{position:relative;width:120px;height:120px;display:grid;place-items:center;margin-bottom:26px}
 #splash .sp-logo{position:relative;z-index:3;width:112px;height:112px;box-shadow:0 18px 40px -10px rgba(194,24,91,.45),0 0 0 6px #fff}
 #splash .sp-glow{position:absolute;z-index:1;inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(247,166,195,.75),rgba(247,166,195,0) 70%);animation:spGlow 2.2s ease-in-out both}
@@ -1344,6 +1345,12 @@ body.hasgoal .pview{padding-bottom:60px}
   .pinv-note,.pinv-foot{font-size:12.5px;margin-top:8px}
 }
 #printArea{display:none}
+.top{gap:8px}
+.top .iconbtn{width:40px;height:40px;flex:none}
+.top .brand.center{min-width:0;gap:7px;overflow:hidden}
+.top .brand.center>div{min-width:0}
+.top .brand.center h1{font-size:clamp(14px,4.3vw,19px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.top .brand .mark.brandlogo{width:36px!important;height:36px!important;flex:none}
 #printArea .iv{direction:rtl;font-family:var(--body,"Readex Pro",sans-serif);color:#2A1520;font-size:12.5px;line-height:1.55}
 #printArea .iv-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border-radius:22px;background:linear-gradient(120deg,#FFE4EE 0%,#FFF4F8 55%,#FCE7F0 100%);border:1px solid #F6D3E1}
 #printArea .iv-brand{display:flex;align-items:center;gap:14px}
@@ -2436,10 +2443,9 @@ function renderTabs(){
 }
 function topBar(){
   const u=unread();
-  return `<header class="top"><button class="iconbtn" data-menu aria-label="${L("menu")}">${I.menu}</button>
+  return `<header class="top"><div style="display:flex;gap:8px"><button class="iconbtn" data-menu aria-label="${L("menu")}">${I.menu}</button>${S.view==="home"?`<button class="iconbtn" data-setlang aria-label="${L("language")}" title="${L("language")}" style="font-size:18px">🌐</button>`:""}</div>
   <div class="brand center" data-gohome role="button" tabindex="0" aria-label="الرئيسية"><span class="mark brandlogo"><img src="${LOGO}" alt="شعار ${esc(S.settings.storeName)}"></span><div><h1>${esc(S.settings.storeName)}</h1><small>${esc(S.settings.tagline)}</small></div></div>
   <div style="display:flex;gap:8px">
-  ${S.view==="home"?`<button class="iconbtn" data-setlang aria-label="${L("language")}" title="${L("language")}">🌐</button>`:""}
   <button class="iconbtn" data-bell aria-label="${L("notifications")}">${I.bell}${u?`<span class="badge num">${u}</span>`:""}</button>
   <button class="iconbtn" data-go="cart" aria-label="السلة">${I.bag}${cartCount()?`<span class="badge num" id="topcart">${cartCount()}</span>`:""}</button></div></header>
   ${S.usingDemo?`<div class="demo">${S.dbReady?"المتجر فارغ حالياً، تظهر منتجات تجريبية. أضف منتجاتك من لوحة المدير.":"تعرض هاي النسخة منتجات تجريبية لأن قاعدة بيانات المتجر غير متاحة بهذا العرض."}</div>`:""}`;
