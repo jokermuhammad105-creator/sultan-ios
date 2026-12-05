@@ -1374,6 +1374,12 @@ body.hasgoal .pview{padding-bottom:60px}
 .modalbg{position:fixed;inset:0;background:rgba(10,6,10,.6);display:grid;place-items:center;z-index:400;padding:20px}
 .modalc{background:var(--surface,#fff);border-radius:22px;padding:26px 22px;width:100%;max-width:320px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
 
+/* ---- big brand logos in "تابعونا" (follow us) section ---- */
+.socgrp .setrow.socrow{grid-template-columns:52px minmax(0,1fr) auto;padding:14px;gap:14px}
+.socrow .sic{width:52px;height:52px;border-radius:14px;background:none;overflow:hidden;box-shadow:0 4px 12px -4px rgba(0,0,0,.25)}
+.socrow .sic svg{width:100%;height:100%;display:block}
+.socrow .stx{font-size:16px;font-weight:800}
+
 <style>
 @media print{
   @page{size:A4;margin:12mm}
@@ -4215,6 +4221,13 @@ document.addEventListener("click",e=>{const x=e.target.closest("[data-iex]"),s=e
 
 /* ---- all brands page ---- */
 function brandBubble(b,c,n){const lg=brandLogo(b);return `<button class="brand-c bpg" data-brandgo="${esc(b)}"><span class="bc ${lg?"hasimg":""} ${brandIsItem(b)?"isitem":""}" style="--bc:${esc(c)}">${lg?`<img src="${esc(lg)}" alt="${esc(b)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('hasimg');this.replaceWith(document.createTextNode('${esc(b.split(" ")[0])}'))">`:esc(b.split(" ")[0])}</span><span class="bl">${esc(b)}</span>${n?`<small class="bn num">${n} منتج</small>`:""}</button>`}
+function socIcon(key){
+  if(key==="facebook") return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="13" fill="#1877F2"/><path fill="#fff" d="M30 24h-4v14h-6V24h-3v-5h3v-3.2c0-4 2.3-6.4 6.6-6.4H30v5h-2.4c-1 0-1.6.5-1.6 1.6V19h4z"/></svg>`;
+  if(key==="telegram") return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="24" fill="#29B6F6"/><path fill="#fff" d="M35 14l-4.2 20.3c-.3 1.4-1.2 1.8-2.4 1.1l-6.6-4.9-3.2 3.1c-.4.4-.7.7-1.4.7l.5-7 12.8-11.6c.6-.5-.1-.8-.8-.3L14.7 26l-6.8-2.1c-1.5-.5-1.5-1.5.3-2.2l26.6-10.3c1.2-.5 2.3.3 1.9 2z"/></svg>`;
+  if(key==="whatsapp") return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="24" r="24" fill="#25D366"/><path fill="#fff" d="M24 10c-7.7 0-14 6.3-14 14 0 2.5.7 4.9 1.9 7L10 38l7.2-1.9c2 .9 4.3 1.4 6.8 1.4h.1c7.7 0 14-6.3 14-14S31.7 10 24 10zm0 25.5h-.1c-2.2 0-4.3-.6-6.2-1.7l-.4-.3-4.3 1.1 1.2-4.2-.3-.4c-1.2-1.9-1.8-4.1-1.8-6.4 0-6.6 5.4-12 12-12s12 5.4 12 12-5.4 11.9-12 11.9zm6.6-9c-.4-.2-2.1-1-2.4-1.2-.3-.1-.6-.2-.8.2s-.9 1.2-1.1 1.4c-.2.2-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8.2-.2.4-.4.5-.6.2-.2.3-.4.4-.6.1-.2 0-.5 0-.7s-.8-1.9-1-2.6c-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.5-.3.4-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2.1-.8 2.4-1.7.3-.8.3-1.5.2-1.7-.1-.1-.3-.2-.7-.4z"/></svg>`;
+  if(key==="instagram") return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="igg1" x1="0" y1="48" x2="48" y2="0"><stop offset="0" stop-color="#FFDD55"/><stop offset=".5" stop-color="#E1306C"/><stop offset="1" stop-color="#5851DB"/></linearGradient></defs><rect width="48" height="48" rx="13" fill="url(#igg1)"/><rect x="13" y="13" width="22" height="22" rx="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="24" cy="24" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="33" cy="15" r="1.7" fill="#fff"/></svg>`;
+  return ""
+}
 function qlGo(ac){
   if(!ac) return; const i=String(ac).indexOf(":"); const type=i<0?ac:ac.slice(0,i), val=i<0?"":ac.slice(i+1);
   if(type==="url"&&val){window.open(val,"_blank","noopener");return}
@@ -4314,12 +4327,12 @@ function adminQlinksView(){
 }
 function catsView(){
   const s=S.settings;
-  const soc=[["telegram",s.telegram,"✈️","تلكرام"],["instagram",s.instagram,"📷","انستكرام"],["whatsapp",s.whatsapp?waTo(s.whatsapp,"مرحبا"):"","💬","واتساب"],["facebook",s.facebook,"📘","فيسبوك"]].filter(x=>x[1]);
+  const soc=[["telegram",s.telegram,"تلكرام"],["instagram",s.instagram,"انستكرام"],["whatsapp",s.whatsapp?waTo(s.whatsapp,"مرحبا"):"","واتساب"],["facebook",s.facebook,"فيسبوك"]].filter(x=>x[1]);
   return `<div class="bview"><div style="height:52px"></div>
   <div class="sechero" style="--g1:#FFE0EA;--g2:#FFC4D8"><span class="secic" style="font-size:34px">🗂️</span><div style="min-width:0"><h2>الأقسام</h2><p>تصفّح كل أقسام ${esc(s.storeName)}</p></div></div>
   ${qlinksBlock()}
   <div class="srow" style="margin-top:14px"><div class="srow-in">${secTile("all","الكل")}${Object.entries(SECTIONS).map(([k,sec])=>secTile(k,secName(k,sec.name))).join("")}</div></div>
-  ${soc.length?`<div class="setgrp" style="margin-top:22px"><span class="setl">تابعونا</span>${soc.map(([k,url,ic,label])=>`<a class="setrow" href="${esc(url)}" target="_blank" rel="noopener"><span class="sic" aria-hidden="true">${ic}</span><span class="stx">${esc(label)}</span><span class="sv">‹</span></a>`).join("")}</div>`:""}
+  ${soc.length?`<div class="setgrp socgrp" style="margin-top:22px"><span class="setl">تابعونا</span>${soc.map(([k,url,label])=>`<a class="setrow socrow" href="${esc(url)}" target="_blank" rel="noopener"><span class="sic" aria-hidden="true">${socIcon(k)}</span><span class="stx">${esc(label)}</span><span class="sv">‹</span></a>`).join("")}</div>`:""}
   </div>`;
 }
 function brandsData(){const m=new Map();productsList().forEach(p=>{if(!p.brand||isBundle(p))return;const x=m.get(p.brand)||{c:p.color||"#D12F6A",n:0};x.n++;m.set(p.brand,x)});return [...m].sort((a,b)=>b[1].n-a[1].n)}
