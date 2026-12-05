@@ -1306,7 +1306,7 @@ body.hasgoal .pview{padding-bottom:60px}
 #splash .sp-bar i{display:block;height:100%;width:40%;background:var(--plum,#B23A6B);animation:spBar 1s ease-in-out infinite}
 #splash{background:radial-gradient(120% 80% at 50% 40%,#FFFFFF 0%,#FFF1F6 45%,#FFD6E4 100%)!important;overflow:hidden}
 #splash .sp-tag{color:#8B7280!important}
-#splash .sp-stage{position:relative;width:120px;height:120px;display:grid;place-items:center;margin-bottom:26px}
+#splash .sp-stage{position:relative;width:120px;height:120px;display:grid;place-items:center;margin:90px 0 30px}
 #splash .sp-logo{position:relative;z-index:3;width:112px;height:112px;box-shadow:0 18px 40px -10px rgba(194,24,91,.45),0 0 0 6px #fff}
 #splash .sp-glow{position:absolute;z-index:1;inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(247,166,195,.75),rgba(247,166,195,0) 70%);animation:spGlow 2.2s ease-in-out both}
 #splash .sp-b{position:absolute;z-index:2;left:50%;top:50%;white-space:nowrap;font-family:var(--logo,inherit);font-weight:800;font-size:calc(13px * var(--s));letter-spacing:.2px;color:#C2185B;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:0 6px 16px -8px rgba(194,24,91,.5);opacity:0;transform:translate(-50%,-50%) scale(.2);animation:spBurst 1.9s cubic-bezier(.2,.9,.25,1) var(--d) both}
@@ -1351,6 +1351,8 @@ body.hasgoal .pview{padding-bottom:60px}
 .top .brand.center>div{min-width:0}
 .top .brand.center h1{font-size:clamp(14px,4.3vw,19px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
 .top .brand .mark.brandlogo{width:36px!important;height:36px!important;flex:none}
+.top .brand.center>div{align-items:flex-start!important;text-align:right!important;overflow:hidden}
+.top .brand.center h1{white-space:normal!important;max-width:100%;font-size:15px!important;line-height:1.08;text-overflow:clip}
 #printArea .iv{direction:rtl;font-family:var(--body,"Readex Pro",sans-serif);color:#2A1520;font-size:12.5px;line-height:1.55}
 #printArea .iv-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border-radius:22px;background:linear-gradient(120deg,#FFE4EE 0%,#FFF4F8 55%,#FCE7F0 100%);border:1px solid #F6D3E1}
 #printArea .iv-brand{display:flex;align-items:center;gap:14px}
@@ -4198,7 +4200,7 @@ function showSplash(){try{
   const d=document.createElement("div");d.id="splash";
   const famous=["MAC","Maybelline","L'Oréal","NYX","Huda Beauty","Fenty Beauty","Dior","Chanel","Estée Lauder","Clinique","Rare Beauty","Charlotte Tilbury","NARS","Benefit","Too Faced","Urban Decay","Lancôme","Bobbi Brown","Essence","Flormar","Golden Rose","Bourjois","Rimmel","Revlon"];
   const names=famous.slice(0,18);
-  const burst=names.map((n,i)=>{const a=(i/names.length)*Math.PI*2-Math.PI/2,r=118+(i%3)*34;return `<span class="sp-b" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r*1.15)}px;--d:${(i*0.055).toFixed(2)}s;--s:${(0.85+(i%4)*0.1).toFixed(2)}">${esc(n)}</span>`}).join("");
+  const burst=names.map((n,i)=>{const a=Math.PI*(1.02+0.96*(i/(names.length-1))),r=112+(i%3)*30;return `<span class="sp-b" style="--x:${Math.round(Math.cos(a)*r)}px;--y:${Math.round(Math.sin(a)*r*1.15)}px;--d:${(i*0.055).toFixed(2)}s;--s:${(0.85+(i%4)*0.1).toFixed(2)}">${esc(n)}</span>`}).join("");
   d.innerHTML=`<div class="sp-stage">${burst}<span class="sp-glow"></span><span class="sp-logo"><img src="${LOGO}" alt=""></span></div><h1 class="sp-name">${esc(S.settings.storeName||"")}</h1><p class="sp-tag">${esc(S.settings.tagline||"")}</p>`;
   document.body.appendChild(d);
   setTimeout(()=>{d.classList.add("out");setTimeout(()=>d.remove(),620)},2300);
