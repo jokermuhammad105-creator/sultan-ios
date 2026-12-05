@@ -2985,9 +2985,10 @@ function adminView(){
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="font-size:22px">لوحة الإدارة</h2><span class="status s3">${S.isOwner?"المدير":esc(S.customer.name||"موظف")}</span></div>
   <div class="atabbar"><button class="iconbtn" data-atabmenu aria-label="أقسام الإدارة" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><b class="atabcur">${esc(curLbl)}</b></div>${body}`;
 }
+const ATAB_IC={dash:["📊","#8E7CF3"],orders:["🧾","#F2994A"],products:["🛍️","#C2185B"],stock:["📦","#6D5BD0"],chats:["💬","#2AABEE"],customers:["👥","#2F9E6E"],home:["🏠","#E9598A"],wheel:["🎡","#E1306C"],goal:["🎯","#E53935"],offers:["🔔","#F2A33C"],coupons:["🏷️","#25A969"],staff:["👔","#546E7A"],qlinks:["🔗","#7C4DFF"],settings:["⚙️","#8A7A82"]};
 function adminTabsSheet(){
   const tabs=adminTabs();
-  return `<h3 style="font-size:18px;margin-bottom:10px">أقسام لوحة الإدارة</h3><div class="setgrp" style="margin:0">${tabs.map(([k,l])=>`<button class="setrow" data-atabgo="${k}" aria-pressed="${S.adminTab===k}"><span class="stx">${esc(l)}</span>${S.adminTab===k?'<span class="sv" style="color:var(--plum)">✓</span>':'<span class="sv">‹</span>'}</button>`).join("")}</div>`;
+  return `<h3 style="font-size:18px;margin-bottom:10px">أقسام لوحة الإدارة</h3><div class="setgrp atabsheet" style="margin:0">${tabs.map(([k,l])=>{const ic=ATAB_IC[k]||["📄","#8A7A82"];return `<button class="setrow" data-atabgo="${k}" aria-pressed="${S.adminTab===k}"><span class="sic" aria-hidden="true" style="background:color-mix(in srgb,${ic[1]} 16%,var(--soft))">${ic[0]}</span><span class="stx">${esc(l)}</span>${S.adminTab===k?'<span class="sv" style="color:var(--plum)">✓</span>':'<span class="sv">‹</span>'}</button>`}).join("")}</div>`;
 }
 
 async function notifyAll(n){ if(!db) return;
