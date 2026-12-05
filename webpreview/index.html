@@ -2446,7 +2446,7 @@ function _render(){
   if(S.view==="reels") bindReels();
   if(S.view==="settings") bindSettings();
   afterRender(app,changed);updateGoal();
-  if(S.dbReady&&!window.__spl){window.__spl=1;try{const L=[...new Set(brandsData().map(([b])=>brandLogo(b)).filter(u=>u&&!/favicons/.test(u)))].slice(0,14);if(L.length>=6)localStorage.setItem("lamsa.splashLogos",JSON.stringify(L))}catch(e){}}
+  if(S.dbReady&&!window.__spl){window.__spl=1;try{const M={};["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان"].forEach(b=>{const u=(S.brandImg||{})[b];if(u)M[b]=u});localStorage.setItem("lamsa.splashLogos",JSON.stringify(M))}catch(e){}}
   {const fb=$("#floatback");if(fb){
     const ob=app.querySelector(".pvbar .backbtn");
     if(S.view==="brands"){fb.hidden=false;fb.querySelector("span").textContent="رجوع للرئيسية";fb.onclick=()=>{S.q="";S.secKey=null;S.cat="الكل";S.homeScroll=0;S.view="home";render();window.scrollTo(0,0)}}
@@ -4231,9 +4231,10 @@ const KING_WA="07700076075";
 /* ---- launch splash screen: logo zoom-in + tagline reveal, then dissolve into the app ---- */
 function showSplash(){try{
   const d=document.createElement("div");d.id="splash";
-  let logos=[];try{logos=JSON.parse(localStorage.getItem("lamsa.splashLogos")||"[]")}catch(e){}
-  if(logos.length<8)logos=[...new Set([...logos,...Object.values(BRAND_LOGO).filter(u=>/wikimedia/.test(u))])];
-  logos=logos.slice(0,14);
+  const SPL_EXTRA={"ديور":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Dior_Logo_2022.svg/330px-Dior_Logo_2022.svg.png"};
+  const SPL_BRANDS=["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان"];
+  let saved={};try{saved=JSON.parse(localStorage.getItem("lamsa.splashLogos")||"{}")||{}}catch(e){}
+  const logos=SPL_BRANDS.map(b=>saved[b]||BRAND_LOGO[b]||SPL_EXTRA[b]).filter(Boolean);
   const n=logos.length||1;
   const ring=logos.map((u,i)=>{const ang=Math.round(i*360/n),r=i%2?150:120;return `<span class="sp-o" style="--a:${ang}deg;--r:${r}px;--d:${(0.35+i*0.1).toFixed(2)}s"><span class="sp-b"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.sp-o').remove()"></span></span>`}).join("");
   const nm=String(S.settings.storeName||"").split(" ").map((w,i)=>`<i style="--k:${i}">${esc(w)}</i>`).join(" ");
