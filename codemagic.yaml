@@ -49,7 +49,8 @@ workflows:
         key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
         issuer_id: $APP_STORE_CONNECT_ISSUER_ID
         submit_to_testflight: true
-        submit_to_app_store: false
+        submit_to_app_store: true
+        release_type: AFTER_APPROVAL
 
   ios-sultan-native:
     name: Sultan Cosmetics iOS (native 2.0)
