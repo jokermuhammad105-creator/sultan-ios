@@ -600,6 +600,16 @@ h1,h2,h3{font-weight:700;letter-spacing:-.2px}
 .cdoz .cp-l small{font-size:11px}
 .cdoz b{font-size:15px;font-weight:800;color:var(--pinktext);margin-inline-start:auto}
 .card .info[data-open]{cursor:pointer}
+.grid{align-items:stretch}
+.grid>.card{height:100%}
+.card .ctop{display:flex!important;flex-direction:column;flex:1}
+.card .thumb{aspect-ratio:1/1;width:100%;overflow:hidden}
+.card .thumb>img,.card .thumb>svg{width:100%;height:100%;object-fit:cover}
+.card .info{flex:1}
+.card .pname{min-height:2.8em;max-height:2.8em}
+.card .packline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
+.card .reason{display:none}
+.card .cdoz{margin-top:auto}
 .brands.hblock .brow{margin-top:0}
 .bc{width:64px;height:64px;font-size:13px}
 .brand-c{flex:0 0 70px}
@@ -2483,7 +2493,7 @@ function card(p,reason){
   <div class="info" data-open="${esc(p.id)}"><span class="bname"><span>${esc(p.brand||"")}</span>${r?`<span class="stars num">★ ${r.avg.toFixed(1)}</span>`:""}</span><span class="pname">${esc(p.name)}</span>
   <span class="packline num">${out?`<b class="stock-low">نفدت الكمية</b>`:isBundle(p)?`بكج · ${bundleItems(p).length} أصناف`:esc(p.cat||"")}</span>
   ${reason?`<span class="reason">${esc(reason)}</span>`:""}
-  ${(()=>{const us=unitsFor(p),u=us.includes("dozen")?"dozen":us[0];return `<button class="cdoz" data-open="${esc(p.id)}"><span class="cp-l">${UNITS[u].n}${u!=="bundle"?` <small class="num">(${pcsIn(p,u)})</small>`:""}</span><b class="num">${money(priceOf(p,u))}</b></button>`})()}</div></div>
+  ${(()=>{const us=unitsFor(p),u=us.includes("dozen")?"dozen":us[0];return `<button class="cdoz" data-open="${esc(p.id)}"><span class="cp-l">${UNITS[u].n}</span><b class="num">${money(priceOf(p,u))}</b></button>`})()}</div></div>
   <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${fav}" aria-label="${fav?"إزالة من المفضلة":"إضافة للمفضلة"}">${I.heart}</button>${can("products")?`<button class="admedit" data-admedit="${esc(p.id)}" aria-label="تعديل المنتج">${I.edit}</button>`:""}</div>`;
 }
 /* live stepper updates without re-rendering the page */
