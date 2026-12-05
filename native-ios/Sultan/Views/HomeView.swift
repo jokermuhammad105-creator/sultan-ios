@@ -92,15 +92,15 @@ struct HomeView: View {
                     if store.F("brands") { BrandsRow() }
                     if store.F("best"), !store.bestList.isEmpty {
                         BlockHeader(title: store.tr("best") + " ⭐") { store.open(.special("best")) }
-                        HScrollProducts(items: store.bestList)
+                        ProductGrid(items: Array(store.bestList.prefix(8))).padding(.horizontal, 16)
                     }
                     if store.F("offers"), !store.offers.isEmpty {
                         BlockHeader(title: store.tr("offers")) { store.open(.special("offers")) }
-                        HScrollProducts(items: store.offers)
+                        ProductGrid(items: Array(store.offers.prefix(8))).padding(.horizontal, 16)
                     }
                     if store.F("trend"), !store.trends.isEmpty {
                         BlockHeader(title: store.tr("trend") + " 🔥")
-                        HScrollProducts(items: store.trends)
+                        ProductGrid(items: store.trends).padding(.horizontal, 16)
                     }
                     if !store.dbReady {
                         HStack { Spacer(); ProgressView().tint(T.pinkText); Spacer() }.padding(40)

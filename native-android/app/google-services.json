@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "921546181808",
+    "project_id": "sultan-cosmetics-756ce",
+    "storage_bucket": "sultan-cosmetics-756ce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:921546181808:android:37c73f7f7baf635619bf75",
+        "android_client_info": {
+          "package_name": "com.kingdev.sultan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbGjl3Z7v22kkjyEHl5UX6qktuYf7AZOI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

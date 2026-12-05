@@ -119,6 +119,7 @@ struct ProductCard: View {
                 }
             }
             Text(p.name).font(.system(size: 13.5, weight: .bold)).foregroundColor(T.fg).lineLimit(2).frame(minHeight: 36, alignment: .top)
+                .onTapGesture { store.open(.product(p.id)) }
             if p.stock <= 0 {
                 Text(store.tr("soldOut")).font(.system(size: 12, weight: .bold)).foregroundColor(T.danger)
             } else if p.isBundle {
@@ -126,7 +127,18 @@ struct ProductCard: View {
             } else {
                 Text(p.cat).font(.system(size: 11.5)).foregroundColor(T.muted).lineLimit(1)
             }
-            VStack(spacing: 2) { ForEach(p.sellUnits, id: \.self) { UnitRow(p: p, u: $0) } }
+            // dozen price only — adding to cart happens inside the product page
+            let u: Unit = p.sellUnits.contains(.dozen) ? .dozen : p.sellUnits[0]
+            Button { store.open(.product(p.id)) } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(store.tr(u.nameKey)).font(.system(size: 12, weight: .semibold)).foregroundColor(T.muted)
+                    Spacer(minLength: 2)
+                    Text(store.money(p.priceOf(u))).font(.system(size: 15, weight: .heavy)).foregroundColor(T.pinkText).monospacedDigit()
+                        .minimumScaleFactor(0.7).lineLimit(1)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 9)
+                .background(T.soft).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }.buttonStyle(.plain)
         }
         .padding(8)
         .background(T.surface)

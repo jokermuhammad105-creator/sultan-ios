@@ -28,7 +28,7 @@ targets:
         INFOPLIST_FILE: Sultan/Support/Info.plist
         CODE_SIGN_ENTITLEMENTS: Sultan/Support/Sultan.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         ENABLE_BITCODE: NO
         OTHER_LDFLAGS: "$(inherited) -ObjC"
