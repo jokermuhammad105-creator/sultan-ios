@@ -1389,6 +1389,7 @@ body.hasgoal .pview{padding-bottom:60px}
 #printArea .iv-foot b{color:#C2185B;font-size:13px}
 .floatback{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 78px);right:16px;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 22px -8px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--fg) 8%,transparent);touch-action:manipulation}
 .floatback[hidden]{display:none}
+.pvbar.pv-hide{visibility:hidden}
 </style>
 
 <div id="printArea"></div>
@@ -2418,7 +2419,11 @@ function _render(){
   if(S.view==="reels") bindReels();
   if(S.view==="settings") bindSettings();
   afterRender(app,changed);updateGoal();
-  {const fb=$("#floatback");if(fb){fb.hidden=S.view!=="brands";fb.onclick=()=>{S.q="";S.secKey=null;S.cat="الكل";S.homeScroll=0;S.view="home";render();window.scrollTo(0,0)}}}
+  {const fb=$("#floatback");if(fb){
+    const ob=app.querySelector(".pvbar .backbtn");
+    if(S.view==="brands"){fb.hidden=false;fb.querySelector("span").textContent="رجوع للرئيسية";fb.onclick=()=>{S.q="";S.secKey=null;S.cat="الكل";S.homeScroll=0;S.view="home";render();window.scrollTo(0,0)}}
+    else if(ob){fb.hidden=false;fb.querySelector("span").textContent=ob.textContent.trim();ob.closest(".pvbar").classList.add("pv-hide");fb.onclick=e=>{e.preventDefault();ob.click()}}
+    else fb.hidden=true;}}
   if(S.view!=="reels"&&rlObs){rlObs.disconnect();rlObs=null}
   
   if(S.view==="ai"){window.scrollTo(0,document.body.scrollHeight)}
