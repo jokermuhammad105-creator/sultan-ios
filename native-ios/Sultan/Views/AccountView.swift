@@ -137,9 +137,7 @@ struct OrderCard: View {
                 HStack { ForEach(Order.statuses.prefix(4), id: \.self) { Text($0).font(.system(size: 10)).foregroundColor(T.muted).frame(maxWidth: .infinity) } }
             }
             HStack(spacing: 8) {
-                // Request #1: printable invoice
-                Button { Invoice.print(o, store: store) } label: { Label(store.tr("printInvoice"), systemImage: "printer") }
-                    .buttonStyle(PillButton(filled: false))
+                // invoice printing is for the store team only (admin panel)
                 Button {
                     if let u = waURL(store.settings.whatsapp, Invoice.text(o, store: store.settings, toStore: true)) { UIApplication.shared.open(u) }
                 } label: { Label(store.tr("sendInvoice"), systemImage: "message") }
