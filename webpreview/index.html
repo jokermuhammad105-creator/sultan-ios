@@ -1390,6 +1390,7 @@ body.hasgoal .pview{padding-bottom:60px}
   html,body{background:#fff!important}
   body>*:not(#printArea){display:none!important}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea .iv-pagebreak{page-break-before:always;break-before:page}
   #printArea{display:block!important;position:static;direction:rtl;font-family:var(--body,sans-serif);color:#000;background:#fff;padding:0}
   .pinv-h{display:flex;align-items:center;gap:14px;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:10px}
   .pinv-logo{width:56px;height:56px;border-radius:12px;object-fit:cover}
@@ -1653,7 +1654,8 @@ const S={
   myOrders:ls.get("lamsa.orders",[]),
   coupon:null, couponCodeInput:"",
   pay:"cod", adminTab:"dash", staffList:[], staffOk:null,
-  repFrom:"", repTo:"", repType:"sales",
+  repFrom:"", repTo:"", repType:"sales", repPrep:"all",
+  navStack:[],
   allOrders:[], customers:[], coupons:[], notifs:[], reviews:{},
   notifSeen:ls.get("lamsa.notifSeen",0),
   login:{mode:"phone",step:1,phone:"",email:"",code:"",sent:null},
@@ -2487,6 +2489,29 @@ const SECIC={
 /* ---------- render ---------- */
 let lastScreen="";
 function screenKey(){return !S.customer||!S.customer.profileDone?S.view:S.view}
+const NAV_KEYS=["view","secKey","cat","pid","bq","q","qSort","adminTab","reelIdx"];
+function navSnapOf(){const o={};NAV_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return o}
+function navLabelFor(snap){
+  if(!snap)return "الرئيسية";
+  if(snap.view==="home")return "الرئيسية";
+  if(snap.view==="section")return (SECTIONS[snap.secKey]||SPECIAL[snap.secKey]||{name:"القسم"}).name;
+  if(snap.view==="product"){const p=byId(snap.pid);return p?p.name:"المنتج"}
+  if(snap.view==="cart")return "السلة";
+  if(snap.view==="account")return "حسابي";
+  if(snap.view==="admin")return "الإدارة";
+  if(snap.view==="brands")return "البراندات";
+  if(snap.view==="reels")return "ريلز";
+  if(snap.view==="dev")return "وضع المطور";
+  return "الرئيسية";
+}
+function goBack(){
+  if(!S.navStack||!S.navStack.length)return;
+  const prev=S.navStack.pop();
+  S.__navPopping=true;
+  Object.assign(S,prev);
+  render();
+  window.scrollTo(0,0);
+}
 /* ---------- hardware/gesture back-button guard (prevents back from exiting the app) ---------- */
 let backGuarded=false;
 function navArm(){if(backGuarded)return;try{history.pushState({g:1},"")}catch(e){}backGuarded=true}
@@ -2504,6 +2529,15 @@ function render(){
 }
 function _render(){
   const app=$("#app"), key=screenKey(), changed=key!==lastScreen; lastScreen=key;
+  {const curNav=navSnapOf(), curJ=JSON.stringify(curNav);
+   if(curJ!==window.__lastNavJ){
+     if(!S.__navPopping){
+       if(curNav.view==="home")S.navStack=[];
+       else if(window.__lastNav)S.navStack.push(window.__lastNav);
+     }
+     S.__navPopping=false;
+     window.__lastNav=curNav; window.__lastNavJ=curJ;
+   }}
   if(!S.customer){ $("#tabbar").hidden=true; app.innerHTML=loginView(); bindLogin(); afterRender(app,changed); return; }
   if(!S.customer.profileDone){ $("#tabbar").hidden=true; app.innerHTML=profileView(); bindProfile(); afterRender(app,changed); return; }
   if(devGate(app)){afterRender(app,changed);return}
@@ -2519,9 +2553,8 @@ function _render(){
   afterRender(app,changed);updateGoal();
   if(S.dbReady&&!window.__spl){window.__spl=1;try{const M={};["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان","لوريال","ميبلين","ماك","نارس","انستازيا","كيكو ميلانو","كاترس","فت مي"].forEach(b=>{const u=(S.brandImg||{})[b];if(u)M[b]=u});localStorage.setItem("lamsa.splashLogos",JSON.stringify(M))}catch(e){}}
   {const fb=$("#floatback");if(fb){
-    const ob=app.querySelector(".pvbar .backbtn");
-    if(S.view==="brands"||S.view==="cats"){fb.hidden=false;fb.querySelector("span").textContent="رجوع للرئيسية";fb.onclick=()=>{S.q="";S.secKey=null;S.cat="الكل";S.homeScroll=0;S.view="home";render();window.scrollTo(0,0)}}
-    else if(ob){fb.hidden=false;fb.querySelector("span").textContent=ob.textContent.trim();ob.closest(".pvbar").classList.add("pv-hide");fb.onclick=e=>{e.preventDefault();ob.click()}}
+    const ob=app.querySelector(".pvbar .backbtn"); if(ob)ob.closest(".pvbar").classList.add("pv-hide");
+    if(S.navStack&&S.navStack.length){fb.hidden=false;const nl=navLabelFor(S.navStack[S.navStack.length-1]);fb.querySelector("span").textContent=nl==="الرئيسية"?"رجوع للرئيسية":"رجوع لـ"+nl;fb.onclick=()=>goBack()}
     else fb.hidden=true;}}
   if(S.view!=="reels"&&rlObs){rlObs.disconnect();rlObs=null}
   
@@ -2861,7 +2894,7 @@ function dashData(){
   };
 }
 /* ---- reports tab: date range + many report kinds, with a printable version reusing the invoice's #printArea/.iv styling ---- */
-const REP_TYPES=[["sales","ملخص المبيعات"],["best","الأكثر مبيعاً"],["brands","حسب البراند"],["orders","كل الطلبيات"],["status","حسب الحالة"],["customers","الزبائن الجدد"],["coupons","الكوبونات"],["stock","المخزون"]];
+const REP_TYPES=[["sales","ملخص المبيعات"],["best","الأكثر مبيعاً"],["brands","حسب البراند"],["orders","كل الطلبيات"],["invoices","فواتير الطلبيات"],["status","حسب الحالة"],["customers","الزبائن الجدد"],["coupons","الكوبونات"],["stock","المخزون"]];
 function repRange(){
   const t=dayKey();
   let f=S.repFrom||dayKey(new Date(Date.now()-6*86400000)), to=S.repTo||t;
@@ -2892,6 +2925,12 @@ function repData(type){
     return {rows:Object.entries(m).sort((a,b)=>b[1].rev-a[1].rev)};
   }
   if(type==="orders") return {rows:all.slice().sort((a,b)=>b.at-a.at)};
+      if(type==="invoices"){
+        let rows=all.slice();
+        if(S.repPrep==="prepared") rows=rows.filter(o=>["تم الشحن","تم التوصيل"].includes(o.status||"جديد"));
+        else if(S.repPrep==="notprepared") rows=rows.filter(o=>["جديد","قيد التجهيز"].includes(o.status||"جديد"));
+        return {rows:rows.sort((a,b)=>b.at-a.at)};
+      }
   if(type==="status"){
     const m={};STATUSES.forEach(s=>m[s]={n:0,total:0});
     all.forEach(o=>{const s=o.status||"جديد";if(!m[s])m[s]={n:0,total:0};m[s].n++;m[s].total+=o.total});
@@ -2921,6 +2960,7 @@ function reportPreviewHTML(type){
   if(type==="best") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(r=>{const p=r.id?byId(r.id):null;return `<div class="arow"><div class="mini">${p?art(p):""}</div><div style="min-width:0"><b style="font-size:14px">${esc(r.name)}</b><div class="muted num" style="font-size:12.5px">بيع ${r.q} قطعة</div></div><b class="num">${money(r.rev)}</b></div>`}).join(""):`<p class="muted" style="margin:0">ماكو مبيعات بهذي الفترة.</p>`}</div>`;
   if(type==="brands") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(([b,x])=>`<div class="rankrow num"><span>${esc(b)}</span><span class="muted">${x.q} قطعة</span><b>${money(x.rev)}</b></div>`).join(""):`<p class="muted" style="margin:0">ماكو مبيعات بهذي الفترة.</p>`}</div>`;
   if(type==="orders") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(o=>{const si=STATUSES.indexOf(o.status||"جديد");return `<div class="rankrow num"><span class="status s${si<0?0:si}" style="padding:2px 6px"></span><span>#${esc(o.no)} — ${esc(o.name)}</span><b>${money(o.total)}</b></div>`}).join(""):`<p class="muted" style="margin:0">ماكو طلبيات بهذي الفترة.</p>`}</div>`;
+      if(type==="invoices") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(o=>{const si=STATUSES.indexOf(o.status||"جديد");return `<div class="rankrow num"><span class="status s${si<0?0:si}" style="padding:2px 6px"></span><span>#${esc(o.no)} — ${esc(o.name)}</span><b>${money(o.total)}</b></div>`}).join(""):`<p class="muted" style="margin:0">ماكو طلبيات مطابقة لهذا الفلتر.</p>`}</div>`;
   if(type==="status") return `<div class="panel" style="margin-top:0">${d.rows.map(([s,x])=>`<div class="rankrow num"><span>${esc(s)}</span><span class="muted">${x.n} طلبية</span><b>${money(x.total)}</b></div>`).join("")}</div>`;
   if(type==="customers") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(c=>`<div class="rankrow num"><span>${esc(c.name||"زائر")}</span><span class="muted" dir="ltr">${esc(c.contact||"")}</span><b>${money(c.spent)}</b></div>`).join(""):`<p class="muted" style="margin:0">ماكو زبائن جدد بهذي الفترة.</p>`}</div>`;
   if(type==="coupons") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(([code,x])=>`<div class="rankrow num"><b dir="ltr">${esc(code)}</b><span class="muted">استُخدم ${x.n} مرة</span><b>${money(x.disc)}</b></div>`).join(""):`<p class="muted" style="margin:0">ماكو كوبونات استُخدمت بهذي الفترة.</p>`}</div>`;
@@ -2972,6 +3012,19 @@ function reportPrintBody(type){
 }
 function reportPrintHTML(type){
   const {f,to}=repRange(), s=S.settings;
+  if(type==="invoices"){
+    const d=repData(type);
+    const prepLbl=S.repPrep==="prepared"?"المجهّزة فقط":S.repPrep==="notprepared"?"غير المجهّزة فقط":"الكل";
+    const cover=`<div class="iv">
+      <div class="iv-top"><div class="iv-brand"><img class="iv-logo" src="${LOGO}" alt=""><div><h1>${esc(s.storeName)}</h1><p>${esc(s.tagline||"")}</p></div></div>
+       <div class="iv-doc"><b>${esc(reportTitle(type))}</b><span class="num" dir="ltr">${esc(f)} → ${esc(to)}</span><small class="num">${new Date().toLocaleDateString("en-GB")}</small></div></div>
+      <div class="iv-cards"><div class="iv-card"><h4>الفلتر</h4><div><span>حالة التجهيز</span><b>${esc(prepLbl)}</b></div><div><span>عدد الفواتير</span><b class="num">${d.rows.length}</b></div></div>
+      <div class="iv-card"><h4>الإجمالي</h4><div><span>مجموع الفواتير</span><b class="num">${money(d.rows.reduce((a,o)=>a+o.total,0))}</b></div></div></div>
+      <div class="iv-foot"><b>${esc(s.storeName)} 💕</b></div>
+     </div>`;
+    const pages=d.rows.map(o=>`<div class="iv-pagebreak">${invoicePrintHTML(o)}</div>`).join("");
+    return cover+pages;
+  }
   return `<div class="iv">
    <div class="iv-top"><div class="iv-brand"><img class="iv-logo" src="${LOGO}" alt=""><div><h1>${esc(s.storeName)}</h1><p>${esc(s.tagline||"")}</p></div></div>
     <div class="iv-doc"><b>${esc(reportTitle(type))}</b><span class="num" dir="ltr">${esc(f)} → ${esc(to)}</span><small class="num">${new Date().toLocaleDateString("en-GB")}</small></div></div>
@@ -2994,11 +3047,13 @@ function printReport(type){
 function adminReportsView(){
   const {f,to}=repRange(), type=S.repType||"sales";
   const quick=[["7","آخر ٧ أيام"],["30","آخر ٣٠ يوم"],["month","هذا الشهر"],["all","من البداية"]];
+  const prepOpts=[["all","الكل"],["notprepared","لم تجهز"],["prepared","تم تجهيزها"]];
   return `<div class="panel" style="margin-top:0"><h3>فترة التقرير</h3>
    <div class="two"><div class="field"><label for="rep_from">من تاريخ</label><input id="rep_from" type="date" value="${esc(f)}" max="${esc(dayKey())}"></div>
    <div class="field"><label for="rep_to">إلى تاريخ</label><input id="rep_to" type="date" value="${esc(to)}" max="${esc(dayKey())}"></div></div>
    <div class="pick" style="margin-top:4px">${quick.map(([k,l])=>`<button type="button" class="chip" data-repquick="${k}">${l}</button>`).join("")}</div></div>
   <div class="chips" style="padding-top:0">${REP_TYPES.map(([k,l])=>`<button class="chip" data-reptype="${k}" aria-pressed="${type===k}">${l}</button>`).join("")}</div>
+  ${type==="invoices"?`<div class="panel" style="margin-top:0"><h3>حالة التجهيز</h3><div class="chips" style="padding:0">${prepOpts.map(([k,l])=>`<button class="chip" data-reprep="${k}" aria-pressed="${(S.repPrep||"all")===k}">${l}</button>`).join("")}</div></div>`:""}
   <div id="repbody">${reportPreviewHTML(type)}</div>
   <button class="btn" data-printreport style="width:100%;margin-top:14px">🖨️ طباعة هذا التقرير</button>`;
 }
@@ -3552,6 +3607,7 @@ function bindCommon(){
   app.querySelectorAll("[data-atab]").forEach(b=>b.onclick=()=>{S.adminTab=b.dataset.atab;render()});
   app.querySelectorAll("[data-atabmenu]").forEach(b=>b.onclick=()=>{openSheet(adminTabsSheet());$("#sbg").querySelectorAll("[data-atabgo]").forEach(x=>x.onclick=()=>{S.adminTab=x.dataset.atabgo;dismissSheet();render()})});
   app.querySelectorAll("[data-reptype]").forEach(b=>b.onclick=()=>{S.repType=b.dataset.reptype;render()});
+  app.querySelectorAll("[data-reprep]").forEach(b=>b.onclick=()=>{S.repPrep=b.dataset.reprep;render()});
   app.querySelectorAll("[data-repquick]").forEach(b=>b.onclick=()=>{const k=b.dataset.repquick;
     if(k==="7"){S.repFrom=dayKey(new Date(Date.now()-6*86400000));S.repTo=dayKey()}
     else if(k==="30"){S.repFrom=dayKey(new Date(Date.now()-29*86400000));S.repTo=dayKey()}
