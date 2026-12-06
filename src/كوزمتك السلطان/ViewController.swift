@@ -189,6 +189,21 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
             }
         }
     }
+
+    // iOS can kill the WebView's content (renderer) process under memory pressure — for
+    // example when a category page loads many product photos at once. Without this, the
+    // screen goes blank/frozen and feels to the user like the whole app crashed or restarted.
+    // We catch that here and reload the page instead of leaving a dead webview on screen.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        htmlIsLoaded = false
+        webView.isHidden = true
+        loadingView.isHidden = false
+        animateConnectionProblem(false)
+        setProgress(0.1, true)
+        DispatchQueue.main.async {
+            self.reloadWebview()
+        }
+    }
     
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
 
