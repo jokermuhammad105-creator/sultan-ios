@@ -2,22 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CLIENT_ID</key>
-	<string>000000000000-000000000000000000000000000000.apps.googleusercontent.com</string>
-	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.0000000000-00000000000000000000000</string>
 	<key>API_KEY</key>
-	<string>0000000000000000000000000</string>
+	<string>AIzaSyC1TZa9eoIhUFQSCBg60YanuIhnx46brwc</string>
 	<key>GCM_SENDER_ID</key>
-	<string>000000000000</string>
+	<string>921546181808</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.microsoft.pwabuilder-ios</string>
+	<string>com.kingdev.sultan</string>
 	<key>PROJECT_ID</key>
-	<string>pwabuilder-ios-template</string>
+	<string>sultan-cosmetics-756ce</string>
 	<key>STORAGE_BUCKET</key>
-	<string>pwabuilder-ios-template.appspot.com</string>
+	<string>sultan-cosmetics-756ce.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false/>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -29,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true/>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:619930292029:ios:f6737372189b8ee9123f54</string>
+	<string>1:921546181808:ios:e81ddd8525eb004e19bf75</string>
 </dict>
 </plist>
