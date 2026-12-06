@@ -1653,6 +1653,7 @@ const S={
   myOrders:ls.get("lamsa.orders",[]),
   coupon:null, couponCodeInput:"",
   pay:"cod", adminTab:"dash", staffList:[], staffOk:null,
+  repFrom:"", repTo:"", repType:"sales",
   allOrders:[], customers:[], coupons:[], notifs:[], reviews:{},
   notifSeen:ls.get("lamsa.notifSeen",0),
   login:{mode:"phone",step:1,phone:"",email:"",code:"",sent:null},
@@ -2859,8 +2860,150 @@ function dashData(){
     cUse
   };
 }
+/* ---- reports tab: date range + many report kinds, with a printable version reusing the invoice's #printArea/.iv styling ---- */
+const REP_TYPES=[["sales","ملخص المبيعات"],["best","الأكثر مبيعاً"],["brands","حسب البراند"],["orders","كل الطلبيات"],["status","حسب الحالة"],["customers","الزبائن الجدد"],["coupons","الكوبونات"],["stock","المخزون"]];
+function repRange(){
+  const t=dayKey();
+  let f=S.repFrom||dayKey(new Date(Date.now()-6*86400000)), to=S.repTo||t;
+  if(to<f){const x=f;f=to;to=x}
+  return {f,to};
+}
+function repDayList(f,to){const days=[];let d=new Date(f+"T12:00:00");const end=new Date(to+"T12:00:00");let guard=0;
+  while(d<=end&&guard<370){days.push(dayKey(d));d.setDate(d.getDate()+1);guard++}
+  return days}
+function repData(type){
+  const {f,to}=repRange();
+  const inR=o=>{const k=dayKey(new Date(o.at));return k>=f&&k<=to};
+  const all=S.allOrders.filter(inR), live=all.filter(o=>o.status!=="ملغي");
+  if(type==="sales"){
+    const days=repDayList(f,to), wd=days.map(k=>new Date(k+"T12:00:00").toLocaleDateString("ar-IQ",{weekday:"short",day:"numeric"}));
+    const sales=days.map(k=>live.filter(o=>dayKey(new Date(o.at))===k).reduce((a,o)=>a+o.total,0));
+    const top={};live.forEach(o=>(o.items||[]).forEach(i=>{top[i.name]=(top[i.name]||0)+i.q}));
+    const totalSales=live.reduce((a,o)=>a+o.total,0), totalDel=live.reduce((a,o)=>a+(o.del||0),0);
+    return {days,wd,sales,ordersN:all.length,liveN:live.length,cancelled:all.length-live.length,totalSales,totalDel,
+      avg:live.length?r2(totalSales/live.length):0,top:Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,8)};
+  }
+  if(type==="best"){
+    const m={};live.forEach(o=>(o.items||[]).forEach(i=>{const k=i.id||i.name;if(!m[k])m[k]={id:i.id,name:i.name,q:0,rev:0};m[k].q+=i.q;m[k].rev+=r2(i.price*i.q)}));
+    return {rows:Object.values(m).sort((a,b)=>b.rev-a.rev)};
+  }
+  if(type==="brands"){
+    const m={};live.forEach(o=>(o.items||[]).forEach(i=>{const p=byId(i.id);const b=(p&&p.brand)||"بدون براند";if(!m[b])m[b]={q:0,rev:0};m[b].q+=i.q;m[b].rev+=r2(i.price*i.q)}));
+    return {rows:Object.entries(m).sort((a,b)=>b[1].rev-a[1].rev)};
+  }
+  if(type==="orders") return {rows:all.slice().sort((a,b)=>b.at-a.at)};
+  if(type==="status"){
+    const m={};STATUSES.forEach(s=>m[s]={n:0,total:0});
+    all.forEach(o=>{const s=o.status||"جديد";if(!m[s])m[s]={n:0,total:0};m[s].n++;m[s].total+=o.total});
+    return {rows:Object.entries(m)};
+  }
+  if(type==="customers"){
+    const rows=S.customers.filter(c=>c.firstDay&&c.firstDay>=f&&c.firstDay<=to).map(c=>{const os=S.allOrders.filter(o=>o._uid===c.id&&o.status!=="ملغي");return {...c,orders:os.length,spent:os.reduce((a,o)=>a+o.total,0)}}).sort((a,b)=>b.spent-a.spent);
+    return {rows};
+  }
+  if(type==="coupons"){
+    const m={};all.filter(o=>o.coupon).forEach(o=>{if(!m[o.coupon])m[o.coupon]={n:0,disc:0};m[o.coupon].n++;m[o.coupon].disc+=o.disc||0});
+    return {rows:Object.entries(m).sort((a,b)=>b[1].n-a[1].n)};
+  }
+  if(type==="stock") return {rows:S.products.slice().sort((a,b)=>(a.stock|0)-(b.stock|0))};
+  return {};
+}
+function reportTitle(type){return (REP_TYPES.find(x=>x[0]===type)||["","تقرير"])[1]}
+function reportPreviewHTML(type){
+  const d=repData(type);
+  if(type==="sales") return `<div class="kpis num">
+     <div class="kpi hl"><span>المبيعات بالفترة</span><b style="font-size:19px">${fmt(d.totalSales)}</b><small>${esc(S.settings.currency)}</small></div>
+     <div class="kpi"><span>الطلبات</span><b>${d.ordersN}</b><small>${d.cancelled} ملغية</small></div>
+     <div class="kpi"><span>متوسط الطلبية</span><b>${fmt(d.avg)}</b><small>${esc(S.settings.currency)}</small></div>
+     <div class="kpi"><span>التوصيل</span><b>${fmt(d.totalDel)}</b><small>${esc(S.settings.currency)}</small></div></div>
+    <div class="panel"><h3>المبيعات باليوم</h3>${barChart(d.sales,d.wd,v=>fmt(v),"المبيعات بالفترة")}</div>
+    <div class="panel"><h3>الأكثر مبيعاً بالفترة</h3>${d.top.length?d.top.map(([n,q],i)=>`<div class="rankrow num"><span class="muted">${i+1}</span><span>${esc(n)}</span><b>${q}</b></div>`).join(""):`<p class="muted" style="margin:0">ماكو مبيعات بهذي الفترة.</p>`}</div>`;
+  if(type==="best") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(r=>{const p=r.id?byId(r.id):null;return `<div class="arow"><div class="mini">${p?art(p):""}</div><div style="min-width:0"><b style="font-size:14px">${esc(r.name)}</b><div class="muted num" style="font-size:12.5px">بيع ${r.q} قطعة</div></div><b class="num">${money(r.rev)}</b></div>`}).join(""):`<p class="muted" style="margin:0">ماكو مبيعات بهذي الفترة.</p>`}</div>`;
+  if(type==="brands") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(([b,x])=>`<div class="rankrow num"><span>${esc(b)}</span><span class="muted">${x.q} قطعة</span><b>${money(x.rev)}</b></div>`).join(""):`<p class="muted" style="margin:0">ماكو مبيعات بهذي الفترة.</p>`}</div>`;
+  if(type==="orders") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(o=>{const si=STATUSES.indexOf(o.status||"جديد");return `<div class="rankrow num"><span class="status s${si<0?0:si}" style="padding:2px 6px"></span><span>#${esc(o.no)} — ${esc(o.name)}</span><b>${money(o.total)}</b></div>`}).join(""):`<p class="muted" style="margin:0">ماكو طلبيات بهذي الفترة.</p>`}</div>`;
+  if(type==="status") return `<div class="panel" style="margin-top:0">${d.rows.map(([s,x])=>`<div class="rankrow num"><span>${esc(s)}</span><span class="muted">${x.n} طلبية</span><b>${money(x.total)}</b></div>`).join("")}</div>`;
+  if(type==="customers") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(c=>`<div class="rankrow num"><span>${esc(c.name||"زائر")}</span><span class="muted" dir="ltr">${esc(c.contact||"")}</span><b>${money(c.spent)}</b></div>`).join(""):`<p class="muted" style="margin:0">ماكو زبائن جدد بهذي الفترة.</p>`}</div>`;
+  if(type==="coupons") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(([code,x])=>`<div class="rankrow num"><b dir="ltr">${esc(code)}</b><span class="muted">استُخدم ${x.n} مرة</span><b>${money(x.disc)}</b></div>`).join(""):`<p class="muted" style="margin:0">ماكو كوبونات استُخدمت بهذي الفترة.</p>`}</div>`;
+  if(type==="stock") return `<div class="panel" style="margin-top:0">${d.rows.length?d.rows.map(p=>`<div class="stockrow num"><div class="mini">${art(p)}</div><div style="min-width:0"><b style="font-size:14px">${esc(p.name)}</b><div class="${(p.stock|0)<=3?"stock-low":"muted"}" style="font-size:12px">${(p.stock|0)<=0?"نفد":(p.stock|0)<=3?"قليل":"متوفر"} · ${fmt(p.stock|0)} قطعة</div></div></div>`).join(""):`<p class="muted" style="margin:0">ماكو منتجات.</p>`}</div>`;
+  return "";
+}
+function reportPrintBody(type){
+  const d=repData(type);
+  if(type==="sales"){
+    const rows=d.days.map((k,i)=>`<tr><td class="nm"><b>${esc(d.wd[i])}</b></td><td class="n num tot">${fmt(d.sales[i])}</td></tr>`).join("");
+    const toprows=d.top.map(([n,q],i)=>`<tr><td class="n num">${i+1}</td><td class="nm"><b>${esc(n)}</b></td><td class="n num tot">${q}</td></tr>`).join("");
+    return `<div class="iv-cards">
+     <div class="iv-card"><h4>ملخص الفترة</h4><div><span>عدد الطلبات</span><b class="num">${d.ordersN}</b></div><div><span>طلبات ملغية</span><b class="num">${d.cancelled}</b></div><div><span>متوسط الطلبية</span><b class="num">${money(d.avg)}</b></div></div>
+     <div class="iv-card"><h4>الإجمالي</h4><div><span>المبيعات</span><b class="num">${money(d.totalSales)}</b></div><div><span>التوصيل</span><b class="num">${money(d.totalDel)}</b></div></div></div>
+    <table class="iv-t"><thead><tr><th>اليوم</th><th>المبيعات</th></tr></thead><tbody>${rows}</tbody></table>
+    ${d.top.length?`<h4 style="margin:16px 0 8px">الأكثر مبيعاً بالفترة</h4><table class="iv-t"><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th></tr></thead><tbody>${toprows}</tbody></table>`:""}`;
+  }
+  if(type==="best"){
+    const rows=d.rows.map(r=>{const p=r.id?byId(r.id):null;const img=p?(p.img?`<img src="${esc(p.img)}" alt="">`:art(p)):"";
+      return `<tr><td class="im">${img}</td><td class="nm"><b>${esc(r.name)}</b></td><td class="n num">${r.q}</td><td class="n num tot">${money(r.rev)}</td></tr>`}).join("");
+    return `<table class="iv-t"><thead><tr><th></th><th>المنتج</th><th>الكمية المباعة</th><th>الإيراد</th></tr></thead><tbody>${rows||'<tr><td colspan="4" style="text-align:center;color:#8B7280">ماكو مبيعات بهذي الفترة</td></tr>'}</tbody></table>`;
+  }
+  if(type==="brands"){
+    const rows=d.rows.map(([b,x])=>`<tr><td class="nm"><b>${esc(b)}</b></td><td class="n num">${x.q}</td><td class="n num tot">${money(x.rev)}</td></tr>`).join("");
+    return `<table class="iv-t"><thead><tr><th>البراند</th><th>الكمية</th><th>الإيراد</th></tr></thead><tbody>${rows||'<tr><td colspan="3" style="text-align:center;color:#8B7280">ماكو مبيعات بهذي الفترة</td></tr>'}</tbody></table>`;
+  }
+  if(type==="orders"){
+    const rows=d.rows.map(o=>`<tr><td class="n num">#${esc(o.no)}</td><td class="nm"><b>${esc(o.name)}</b><small>${esc(o.city||"")} ${esc(o.area||"")}</small></td><td class="n">${new Date(o.at).toLocaleDateString("en-GB")}</td><td class="n num">${(o.items||[]).length}</td><td class="nm">${esc(o.status||"جديد")}</td><td class="n num tot">${money(o.total)}</td></tr>`).join("");
+    return `<table class="iv-t"><thead><tr><th>#</th><th>الزبون</th><th>التاريخ</th><th>المنتجات</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center;color:#8B7280">ماكو طلبيات بهذي الفترة</td></tr>'}</tbody></table>`;
+  }
+  if(type==="status"){
+    const rows=d.rows.map(([st,x])=>`<tr><td class="nm"><b>${esc(st)}</b></td><td class="n num">${x.n}</td><td class="n num tot">${money(x.total)}</td></tr>`).join("");
+    return `<table class="iv-t"><thead><tr><th>الحالة</th><th>عدد الطلبات</th><th>المجموع</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  if(type==="customers"){
+    const rows=d.rows.map(c=>`<tr><td class="nm"><b>${esc(c.name||"زائر")}</b></td><td class="n num" dir="ltr">${esc(c.contact||"")}</td><td class="n num">${c.orders}</td><td class="n num tot">${money(c.spent)}</td></tr>`).join("");
+    return `<table class="iv-t"><thead><tr><th>الاسم</th><th>الهاتف</th><th>الطلبات</th><th>المصروف</th></tr></thead><tbody>${rows||'<tr><td colspan="4" style="text-align:center;color:#8B7280">ماكو زبائن جدد بهذي الفترة</td></tr>'}</tbody></table>`;
+  }
+  if(type==="coupons"){
+    const rows=d.rows.map(([code,x])=>`<tr><td class="nm" dir="ltr"><b>${esc(code)}</b></td><td class="n num">${x.n}</td><td class="n num tot">${money(x.disc)}</td></tr>`).join("");
+    return `<table class="iv-t"><thead><tr><th>الكود</th><th>عدد الاستخدام</th><th>مجموع الخصم</th></tr></thead><tbody>${rows||'<tr><td colspan="3" style="text-align:center;color:#8B7280">ماكو كوبونات استُخدمت بهذي الفترة</td></tr>'}</tbody></table>`;
+  }
+  if(type==="stock"){
+    const rows=d.rows.map(p=>{const img=p.img?`<img src="${esc(p.img)}" alt="">`:art(p);const st=(p.stock|0)<=0?"نفد":(p.stock|0)<=3?"قليل":"متوفر";
+      return `<tr><td class="im">${img}</td><td class="nm"><b>${esc(p.name)}</b>${p.brand?`<small>${esc(p.brand)}</small>`:""}</td><td class="n num">${p.stock|0}</td><td class="nm">${st}</td></tr>`}).join("");
+    return `<table class="iv-t"><thead><tr><th></th><th>المنتج</th><th>المخزون</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  return "";
+}
+function reportPrintHTML(type){
+  const {f,to}=repRange(), s=S.settings;
+  return `<div class="iv">
+   <div class="iv-top"><div class="iv-brand"><img class="iv-logo" src="${LOGO}" alt=""><div><h1>${esc(s.storeName)}</h1><p>${esc(s.tagline||"")}</p></div></div>
+    <div class="iv-doc"><b>${esc(reportTitle(type))}</b><span class="num" dir="ltr">${esc(f)} → ${esc(to)}</span><small class="num">${new Date().toLocaleDateString("en-GB")}</small></div></div>
+   ${reportPrintBody(type)}
+   <div class="iv-foot"><b>${esc(s.storeName)} 💕</b></div>
+  </div>`;
+}
+function printReport(type){
+  const a=$("#printArea"); if(!a) return;
+  a.innerHTML=`<div class="iv-bar"><button class="btn" data-ivprint>🖨️ طباعة</button><button class="btn ghost" data-ivclose>إغلاق</button></div>`+reportPrintHTML(type);
+  document.body.classList.add("printing");window.scrollTo(0,0);
+  a.querySelector("[data-ivclose]").onclick=closeInvoice;
+  a.querySelector("[data-ivprint]").onclick=()=>{
+    const go=()=>{try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.print){window.webkit.messageHandlers.print.postMessage("print");return}}catch(e){}window.print()};
+    const imgs=[...a.querySelectorAll("img")].filter(i=>!i.complete);
+    if(!imgs.length){setTimeout(go,80);return}
+    let n=imgs.length,done=false;const fin=()=>{if(done)return;done=true;setTimeout(go,60)};
+    imgs.forEach(i=>{i.onload=i.onerror=()=>{if(--n<=0)fin()}});setTimeout(fin,2500)};
+}
+function adminReportsView(){
+  const {f,to}=repRange(), type=S.repType||"sales";
+  const quick=[["7","آخر ٧ أيام"],["30","آخر ٣٠ يوم"],["month","هذا الشهر"],["all","من البداية"]];
+  return `<div class="panel" style="margin-top:0"><h3>فترة التقرير</h3>
+   <div class="two"><div class="field"><label for="rep_from">من تاريخ</label><input id="rep_from" type="date" value="${esc(f)}" max="${esc(dayKey())}"></div>
+   <div class="field"><label for="rep_to">إلى تاريخ</label><input id="rep_to" type="date" value="${esc(to)}" max="${esc(dayKey())}"></div></div>
+   <div class="pick" style="margin-top:4px">${quick.map(([k,l])=>`<button type="button" class="chip" data-repquick="${k}">${l}</button>`).join("")}</div></div>
+  <div class="chips" style="padding-top:0">${REP_TYPES.map(([k,l])=>`<button class="chip" data-reptype="${k}" aria-pressed="${type===k}">${l}</button>`).join("")}</div>
+  <div id="repbody">${reportPreviewHTML(type)}</div>
+  <button class="btn" data-printreport style="width:100%;margin-top:14px">🖨️ طباعة هذا التقرير</button>`;
+}
 function adminTabs(){
-  const all=[["dash","الأرقام","dash"],["orders","الطلبيات","orders"],["products","المواد","products"],["stock","المخزن","stock"],["chats","المحادثات","orders"],["customers","الزبائن","dash"],["home","الواجهة","owner"],["qlinks","روابط سريعة","owner"],["wheel","عجلة الحظ","owner"],["goal","التحفيز والولاء","owner"],["offers","العروض والإشعارات","offers"],["coupons","الكوبونات","offers"],["staff","الموظفين","owner"],["settings","الإعدادات","owner"]];
+  const all=[["dash","الأرقام","dash"],["reports","التقارير","dash"],["orders","الطلبيات","orders"],["products","المواد","products"],["stock","المخزن","stock"],["chats","المحادثات","orders"],["customers","الزبائن","dash"],["home","الواجهة","owner"],["qlinks","روابط سريعة","owner"],["wheel","عجلة الحظ","owner"],["goal","التحفيز والولاء","owner"],["offers","العروض والإشعارات","offers"],["coupons","الكوبونات","offers"],["staff","الموظفين","owner"],["settings","الإعدادات","owner"]];
   return all.filter(([,,p])=>p==="owner"?S.isOwner:can(p)).filter(([k])=>S.isDev||!(S.dev&&S.dev.tabs&&S.dev.tabs[k]===false)).map(([k,l])=>[k,l]);
 }
 function firstTab(){const t=adminTabs();return t.length?t[0][0]:"dash"}
@@ -2959,6 +3102,7 @@ function adminView(){
   } else if(S.adminTab==="wheel"){ body=noDb+adminWheelView();
   } else if(S.adminTab==="goal"){ body=noDb+adminGoalView();
   } else if(S.adminTab==="qlinks"){ body=noDb+adminQlinksView();
+  } else if(S.adminTab==="reports"){ body=noDb+adminReportsView();
   } else {
     const s=S.settings;
     body=`${noDb}<form id="setf">
@@ -2985,7 +3129,7 @@ function adminView(){
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="font-size:22px">لوحة الإدارة</h2><span class="status s3">${S.isOwner?"المدير":esc(S.customer.name||"موظف")}</span></div>
   <div class="atabbar"><button class="iconbtn" data-atabmenu aria-label="أقسام الإدارة" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><b class="atabcur">${esc(curLbl)}</b></div>${body}`;
 }
-const ATAB_IC={dash:["📊","#8E7CF3"],orders:["🧾","#F2994A"],products:["🛍️","#C2185B"],stock:["📦","#6D5BD0"],chats:["💬","#2AABEE"],customers:["👥","#2F9E6E"],home:["🏠","#E9598A"],wheel:["🎡","#E1306C"],goal:["🎯","#E53935"],offers:["🔔","#F2A33C"],coupons:["🏷️","#25A969"],staff:["👔","#546E7A"],qlinks:["🔗","#7C4DFF"],settings:["⚙️","#8A7A82"]};
+const ATAB_IC={dash:["📊","#8E7CF3"],reports:["📑","#9C27B0"],orders:["🧾","#F2994A"],products:["🛍️","#C2185B"],stock:["📦","#6D5BD0"],chats:["💬","#2AABEE"],customers:["👥","#2F9E6E"],home:["🏠","#E9598A"],wheel:["🎡","#E1306C"],goal:["🎯","#E53935"],offers:["🔔","#F2A33C"],coupons:["🏷️","#25A969"],staff:["👔","#546E7A"],qlinks:["🔗","#7C4DFF"],settings:["⚙️","#8A7A82"]};
 function adminTabsSheet(){
   const tabs=adminTabs();
   return `<h3 style="font-size:18px;margin-bottom:10px">أقسام لوحة الإدارة</h3><div class="setgrp atabsheet" style="margin:0">${tabs.map(([k,l])=>{const ic=ATAB_IC[k]||["📄","#8A7A82"];return `<button class="setrow" data-atabgo="${k}" aria-pressed="${S.adminTab===k}"><span class="sic" aria-hidden="true" style="background:color-mix(in srgb,${ic[1]} 16%,var(--soft))">${ic[0]}</span><span class="stx">${esc(l)}</span>${S.adminTab===k?'<span class="sv" style="color:var(--plum)">✓</span>':'<span class="sv">‹</span>'}</button>`}).join("")}</div>`;
@@ -3407,6 +3551,16 @@ function bindCommon(){
   app.querySelectorAll("[data-ask]").forEach(b=>b.onclick=()=>ask(b.dataset.ask));
   app.querySelectorAll("[data-atab]").forEach(b=>b.onclick=()=>{S.adminTab=b.dataset.atab;render()});
   app.querySelectorAll("[data-atabmenu]").forEach(b=>b.onclick=()=>{openSheet(adminTabsSheet());$("#sbg").querySelectorAll("[data-atabgo]").forEach(x=>x.onclick=()=>{S.adminTab=x.dataset.atabgo;dismissSheet();render()})});
+  app.querySelectorAll("[data-reptype]").forEach(b=>b.onclick=()=>{S.repType=b.dataset.reptype;render()});
+  app.querySelectorAll("[data-repquick]").forEach(b=>b.onclick=()=>{const k=b.dataset.repquick;
+    if(k==="7"){S.repFrom=dayKey(new Date(Date.now()-6*86400000));S.repTo=dayKey()}
+    else if(k==="30"){S.repFrom=dayKey(new Date(Date.now()-29*86400000));S.repTo=dayKey()}
+    else if(k==="month"){S.repFrom=dayKey().slice(0,8)+"01";S.repTo=dayKey()}
+    else if(k==="all"){const first=S.allOrders.length?Math.min(...S.allOrders.map(o=>o.at)):Date.now();S.repFrom=dayKey(new Date(first));S.repTo=dayKey()}
+    render()});
+  const rf=$("#rep_from"); if(rf) rf.onchange=()=>{S.repFrom=rf.value;render()};
+  const rt=$("#rep_to"); if(rt) rt.onchange=()=>{S.repTo=rt.value;render()};
+  const prb=app.querySelector("[data-printreport]"); if(prb) prb.onclick=()=>printReport(S.repType||"sales");
   app.querySelectorAll("[data-qladd]").forEach(b=>b.onclick=()=>qlinkForm(null));
   app.querySelectorAll("[data-qledit]").forEach(b=>b.onclick=()=>qlinkForm(+b.dataset.qledit));
   app.querySelectorAll("[data-qldel]").forEach(b=>b.onclick=async()=>{const idx=+b.dataset.qldel;const arr=((S.qlinks&&S.qlinks.items)||[]).slice();arr.splice(idx,1);await saveQlinks(arr)});
