@@ -56,8 +56,25 @@ async function withRetry(fn, { attempts = 4, baseDelayMs = 5000 } = {}) {
   throw lastErr;
 }
 
+async function dryRunCheck(db) {
+  // فحص بدون إرسال فعلي للزبائن: يتأكد من كل توكن وشنو الخطأ
+  const tokensSnap = await withRetry(() => db.collection("pushTokens").get());
+  const docs = tokensSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.token);
+  console.log(`DRY RUN — عدد التوكنات: ${docs.length}`);
+  const resp = await admin.messaging().sendEachForMulticast({
+    tokens: docs.map(d => d.token),
+    notification: { title: "test", body: "test" },
+  }, true);
+  resp.responses.forEach((r, i) => {
+    const d = docs[i];
+    const meta = Object.keys(d).filter(k => k !== "token").map(k => `${k}=${JSON.stringify(d[k])}`).join(" ");
+    console.log(`#${i} ${r.success ? "OK" : (r.error.code + " — " + r.error.message)} | ${meta} | tokenLen=${d.token.length} prefix=${d.token.slice(0, 12)}`);
+  });
+}
+
 async function main() {
   const db = initAdmin();
+  if (process.env.DRY_RUN === "1") return dryRunCheck(db);
 
   const pendingSnap = await withRetry(() =>
     db.collection("notifications").where("sent", "==", false).get()

@@ -3,7 +3,12 @@ name: Sultan push notifications
 on:
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "فحص التوكنات بدون إرسال"
+        required: false
+        default: "0"
 
 jobs:
   send:
@@ -20,3 +25,4 @@ jobs:
       - run: node send.js
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
