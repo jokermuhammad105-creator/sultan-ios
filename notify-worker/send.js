@@ -32,17 +32,43 @@ function chunk(arr, n) {
   return out;
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// فايربيس أحياناً يرجع "RESOURCE_EXHAUSTED: Quota exceeded" مؤقتاً (ضغط لحظي)
+// حتى لو المشروع تحت الحد اليومي المجاني — نعيد المحاولة بدل ما ننتظر التشغيلة الجاية
+// (اللي ممكن تتأخر ساعات)، فالإشعار ما ينضاع، بس يتأخر شوي.
+async function withRetry(fn, { attempts = 4, baseDelayMs = 5000 } = {}) {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      lastErr = e;
+      const isQuota = e && (e.code === 8 || /RESOURCE_EXHAUSTED|Quota exceeded/i.test(e.message || ""));
+      if (!isQuota || i === attempts - 1) throw e;
+      const delay = baseDelayMs * Math.pow(2, i);
+      console.log(`تحذير: Quota exceeded مؤقتاً، أعيد المحاولة بعد ${delay / 1000} ثانية (محاولة ${i + 1}/${attempts})...`);
+      await sleep(delay);
+    }
+  }
+  throw lastErr;
+}
+
 async function main() {
   const db = initAdmin();
 
-  const pendingSnap = await db.collection("notifications").where("sent", "==", false).get();
+  const pendingSnap = await withRetry(() =>
+    db.collection("notifications").where("sent", "==", false).get()
+  );
   if (pendingSnap.empty) {
     console.log("ماكو إشعارات جديدة بانتظار الإرسال.");
     return;
   }
   console.log(`لكيت ${pendingSnap.size} إشعار جديد.`);
 
-  const tokensSnap = await db.collection("pushTokens").get();
+  const tokensSnap = await withRetry(() => db.collection("pushTokens").get());
   const tokenDocs = tokensSnap.docs
     .map(d => ({ id: d.id, token: d.data().token }))
     .filter(d => d.token);
@@ -102,7 +128,7 @@ async function main() {
       }
     }
 
-    await doc.ref.update({ sent: true, sentAt: Date.now(), sentCount });
+    await withRetry(() => doc.ref.update({ sent: true, sentAt: Date.now(), sentCount }));
     console.log(`انرسل "${title}" لـ ${sentCount} جهاز.`);
   }
 
