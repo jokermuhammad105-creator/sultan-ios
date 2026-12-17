@@ -1,18 +1,30 @@
 name: Sultan push notifications
 
+# مستمع فوري: كل تشغيلة تفتح اتصال مباشر مع Firestore لـ 5 ساعات و40 دقيقة،
+# أي إشعار ينضاف ينرسل خلال ثواني. بنهاية التشغيلة تشغل التشغيلة اللي بعدها.
+# الجدولة احتياط: لو انقطعت السلسلة لأي سبب، ترجع تشتغل وحدها.
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: "فحص التوكنات بدون إرسال"
+      resend_last:
+        description: "إعادة إرسال آخر إشعار (1 = نعم)"
         required: false
         default: "0"
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: sultan-notify-listener
+  cancel-in-progress: false
 
 jobs:
   send:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     defaults:
       run:
         working-directory: notify-worker
@@ -21,8 +33,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: npm install --omit=dev
-      - run: node send.js
+      - run: npm install --omit=dev --no-audit --no-fund
+      - name: Instant listener
+        run: node send.js
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
+          LISTEN_MINUTES: "340"
+          RESEND_LAST: ${{ github.event.inputs.resend_last || '0' }}
+      - name: Start next listener
+        if: always()
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/notify.yml/dispatches \
+            -d '{"ref":"main"}'

@@ -1,13 +1,17 @@
-// سكربت إرسال إشعارات كوزمتك السلطان — يشتغل عبر GitHub Actions كل كم دقيقة
-// (بديل مجاني عن Firebase Cloud Functions اللي تحتاج خطة Blaze وبطاقة مصرفية)
+// سكربت إرسال إشعارات كوزمتك السلطان — يشتغل على GitHub Actions (مجاني، بدون خطة Blaze)
 //
-// شلون يشتغل:
-// 1) يفتح قاعدة بيانات فايربيس (Firestore) بنفس مشروع التطبيق
-// 2) يدور على إشعارات مكتوبة بـ collection اسمه "notifications" وما انرسلت بعد (sent == false)
-// 3) يجيب كل التوكنات (pushTokens) ويرسلها عبر Firebase Cloud Messaging
-// 4) يعلّم الإشعار "sent: true" حتى ما ينرسل مرتين، ويمسح التوكنات المنتهية
+// الوضع الافتراضي (LISTEN_MINUTES>0): يفتح "مستمع فوري" على Firestore لساعات.
+// أول ما الأدمن يضيف إشعار بالتطبيق، ينرسل خلال ثواني. بعدين الوركفلو يشغل نفسه من جديد.
+//
+// إصلاح مهم: صور الإشعارات كانت مخزونة base64 (data:image/...) وFCM يرفضها
+// ("imageUrl must be a valid URL string") فكان الإشعار كله يفشل لكل الأجهزة.
+// هسه الصورة ترتفع لـ Supabase Storage وتنرسل كرابط https، ولو فشل الرفع ينرسل بدون صورة.
 
 const admin = require("firebase-admin");
+
+const SB_URL = "https://hssjcgijmkvjpoyhutyt.supabase.co";
+const SB_KEY = "sb_publishable_V7pheRwjBXaKf_ZmJ0oM9Q_n1QRkrXG";
+const SITE = "https://sultan-cosmetics-756ce.web.app";
 
 function initAdmin() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -26,19 +30,15 @@ function initAdmin() {
   return admin.firestore();
 }
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 function chunk(arr, n) {
   const out = [];
   for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
   return out;
 }
 
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-// فايربيس أحياناً يرجع "RESOURCE_EXHAUSTED: Quota exceeded" مؤقتاً (ضغط لحظي)
-// حتى لو المشروع تحت الحد اليومي المجاني — نعيد المحاولة بدل ما ننتظر التشغيلة الجاية
-// (اللي ممكن تتأخر ساعات)، فالإشعار ما ينضاع، بس يتأخر شوي.
+// فايربيس أحياناً يرجع RESOURCE_EXHAUSTED مؤقتاً — نعيد المحاولة
 async function withRetry(fn, { attempts = 4, baseDelayMs = 5000 } = {}) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
@@ -49,126 +49,185 @@ async function withRetry(fn, { attempts = 4, baseDelayMs = 5000 } = {}) {
       const isQuota = e && (e.code === 8 || /RESOURCE_EXHAUSTED|Quota exceeded/i.test(e.message || ""));
       if (!isQuota || i === attempts - 1) throw e;
       const delay = baseDelayMs * Math.pow(2, i);
-      console.log(`تحذير: Quota exceeded مؤقتاً، أعيد المحاولة بعد ${delay / 1000} ثانية (محاولة ${i + 1}/${attempts})...`);
+      console.log(`Quota مؤقت، إعادة بعد ${delay / 1000}ث (${i + 1}/${attempts})`);
       await sleep(delay);
     }
   }
   throw lastErr;
 }
 
-async function dryRunCheck(db) {
-  // فحص بدون إرسال فعلي للزبائن: يتأكد من كل توكن وشنو الخطأ
-  const tokensSnap = await withRetry(() => db.collection("pushTokens").get());
-  const docs = tokensSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.token);
-  console.log(`DRY RUN — عدد التوكنات: ${docs.length}`);
-  const resp = await admin.messaging().sendEachForMulticast({
-    tokens: docs.map(d => d.token),
-    notification: { title: "test", body: "test" },
-  }, true);
-  // جرب نفس شكل آخر إشعار حقيقي
-  const last = await db.collection("notifications").orderBy("sentAt", "desc").limit(3).get();
-  for (const nd of last.docs) {
-    const n = nd.data();
-    const image = n.img || n.image || "";
-    console.log(`LAST notif ${nd.id}: title=${n.title} imgType=${image.slice(0, 30)} imgLen=${image.length} keys=${Object.keys(n).join(",")}`);
-    const r2 = await admin.messaging().sendEachForMulticast({
-      tokens: docs.slice(0, 3).map(d => d.token),
-      notification: { title: n.title || "x", body: n.body || "", ...(image ? { image } : {}) },
-      ...(image ? { apns: { fcmOptions: { imageUrl: image } } } : {}),
-      webpush: { notification: { icon: "/icons/icon-192.png", ...(image ? { image } : {}) }, fcmOptions: { link: "https://sultan-cosmetics-756ce.web.app/" } },
-    }, true);
-    r2.responses.forEach((r, i) => console.log(`  real-shape #${i}: ${r.success ? "OK" : r.error.code + " — " + r.error.message}`));
+// يحول صورة base64 لرابط https عام (FCM يقبل روابط بس)
+async function toImageUrl(img) {
+  if (!img) return "";
+  if (/^https:\/\//i.test(img)) return img;
+  const m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(img);
+  if (!m) return "";
+  const type = m[1];
+  const ext = (type.split("/")[1] || "jpg").replace("jpeg", "jpg").replace(/[^a-z0-9]/gi, "");
+  const name = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  try {
+    const res = await fetch(`${SB_URL}/storage/v1/object/products/${name}`, {
+      method: "POST",
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": type },
+      body: Buffer.from(m[2], "base64"),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${await res.text()}`);
+    return `${SB_URL}/storage/v1/object/public/products/${name}`;
+  } catch (e) {
+    console.error("فشل رفع صورة الإشعار، راح ينرسل بدون صورة:", e.message);
+    return "";
   }
-  resp.responses.forEach((r, i) => {
-    const d = docs[i];
-    const meta = Object.keys(d).filter(k => k !== "token").map(k => `${k}=${JSON.stringify(d[k])}`).join(" ");
-    console.log(`#${i} ${r.success ? "OK" : (r.error.code + " — " + r.error.message)} | ${meta} | tokenLen=${d.token.length} prefix=${d.token.slice(0, 12)}`);
-  });
+}
+
+function buildMessage(tokens, { title, body, link, image }) {
+  return {
+    tokens,
+    notification: { title, body, ...(image ? { imageUrl: image } : {}) },
+    android: {
+      priority: "high",
+      notification: { sound: "default", ...(image ? { imageUrl: image } : {}) },
+    },
+    apns: {
+      headers: { "apns-priority": "10" },
+      payload: { aps: { sound: "default", "mutable-content": 1 } },
+      ...(image ? { fcmOptions: { imageUrl: image } } : {}),
+    },
+    webpush: {
+      notification: { icon: "/icons/icon-192.png", dir: "rtl", lang: "ar", ...(image ? { image } : {}) },
+      fcmOptions: { link: `${SITE}${link}` },
+    },
+    data: { link },
+  };
+}
+
+async function loadTokens(db) {
+  const snap = await withRetry(() => db.collection("pushTokens").get());
+  const docs = snap.docs.map(d => ({ id: d.id, token: d.data().token })).filter(d => d.token);
+  return { docs, tokens: [...new Set(docs.map(d => d.token))] };
+}
+
+async function sendOne(db, doc) {
+  // نحجز الإشعار أول شي حتى ما ينرسل مرتين
+  const claimed = await withRetry(() =>
+    db.runTransaction(async tx => {
+      const fresh = await tx.get(doc.ref);
+      if (!fresh.exists || fresh.data().sent !== false) return false;
+      tx.update(doc.ref, { sent: true, sentAt: Date.now() });
+      return true;
+    })
+  );
+  if (!claimed) return;
+
+  const n = doc.data();
+  const title = n.title || "كوزمتك السلطان";
+  const body = n.body || "";
+  const link = n.productId ? `/?p=${n.productId}` : "/";
+  const image = await toImageUrl(n.img || n.image || "");
+
+  const { docs: tokenDocs, tokens } = await loadTokens(db);
+  let sentCount = 0;
+  const errors = {};
+  const badIds = new Set();
+
+  for (const group of chunk(tokens, 500)) {
+    let resp;
+    try {
+      resp = await admin.messaging().sendEachForMulticast(buildMessage(group, { title, body, link, image }));
+      // لو انرفض بسبب الصورة، نعيد بدون صورة
+      if (image && resp.successCount === 0 && resp.responses.some(r => r.error && r.error.code === "messaging/invalid-payload")) {
+        console.log("الصورة انرفضت — إعادة الإرسال بدون صورة");
+        resp = await admin.messaging().sendEachForMulticast(buildMessage(group, { title, body, link, image: "" }));
+      }
+    } catch (e) {
+      console.error("فشل إرسال دفعة:", e.message);
+      errors[e.code || "batch-error"] = group.length;
+      continue;
+    }
+    sentCount += resp.successCount;
+    resp.responses.forEach((r, i) => {
+      if (r.success) return;
+      const code = (r.error && r.error.code) || "unknown";
+      errors[code] = (errors[code] || 0) + 1;
+      if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") {
+        const owner = tokenDocs.find(d => d.token === group[i]);
+        if (owner) badIds.add(owner.id);
+      }
+    });
+  }
+
+  await withRetry(() =>
+    doc.ref.update({
+      sentCount,
+      deviceCount: tokens.length,
+      ...(image ? { imgUrl: image } : {}),
+      ...(Object.keys(errors).length ? { errors } : {}),
+    })
+  );
+  console.log(`انرسل "${title}" لـ ${sentCount}/${tokens.length} جهاز${Object.keys(errors).length ? " — أخطاء: " + JSON.stringify(errors) : ""}`);
+
+  if (badIds.size) {
+    await Promise.all([...badIds].map(id => db.collection("pushTokens").doc(id).delete()));
+    console.log(`انحذف ${badIds.size} توكن منتهي.`);
+  }
+}
+
+async function processPending(db, docs) {
+  for (const doc of docs) {
+    try {
+      await sendOne(db, doc);
+    } catch (e) {
+      console.error(`خطأ بإشعار ${doc.id}:`, e.message);
+    }
+  }
+}
+
+async function runOnce(db) {
+  const snap = await withRetry(() => db.collection("notifications").where("sent", "==", false).get());
+  if (snap.empty) return console.log("ماكو إشعارات جديدة.");
+  await processPending(db, snap.docs);
+}
+
+// مستمع فوري لمدة محددة
+async function listen(db, minutes) {
+  const until = Date.now() + minutes * 60 * 1000;
+  console.log(`مستمع فوري شغال لمدة ${minutes} دقيقة...`);
+  let busy = Promise.resolve();
+  let unsub = null;
+  const start = () => {
+    unsub = db.collection("notifications").where("sent", "==", false).onSnapshot(
+      snap => {
+        if (snap.empty) return;
+        const docs = snap.docs;
+        busy = busy.then(() => processPending(db, docs));
+      },
+      err => {
+        console.error("المستمع انقطع، إعادة تشغيل بعد 10ث:", err.message);
+        try { unsub && unsub(); } catch (e) {}
+        setTimeout(start, 10000);
+      }
+    );
+  };
+  start();
+  while (Date.now() < until) await sleep(15000);
+  try { unsub && unsub(); } catch (e) {}
+  await busy;
+  console.log("انتهت مدة المستمع.");
+}
+
+async function resendLast(db) {
+  const snap = await db.collection("notifications").orderBy("at", "desc").limit(1).get();
+  if (snap.empty) return;
+  const d = snap.docs[0];
+  await d.ref.update({ sent: false });
+  console.log(`أعدت تجهيز آخر إشعار للإرسال: ${d.id} "${d.data().title}"`);
 }
 
 async function main() {
   const db = initAdmin();
-  if (process.env.DRY_RUN === "1") return dryRunCheck(db);
-
-  const pendingSnap = await withRetry(() =>
-    db.collection("notifications").where("sent", "==", false).get()
-  );
-  if (pendingSnap.empty) {
-    console.log("ماكو إشعارات جديدة بانتظار الإرسال.");
-    return;
-  }
-  console.log(`لكيت ${pendingSnap.size} إشعار جديد.`);
-
-  const tokensSnap = await withRetry(() => db.collection("pushTokens").get());
-  const tokenDocs = tokensSnap.docs
-    .map(d => ({ id: d.id, token: d.data().token }))
-    .filter(d => d.token);
-  const tokens = [...new Set(tokenDocs.map(d => d.token))];
-  console.log(`عدد الأجهزة المسجلة: ${tokens.length}`);
-
-  const badTokenIds = new Set();
-
-  for (const doc of pendingSnap.docs) {
-    const n = doc.data();
-    const title = n.title || "كوزمتك السلطان";
-    const body = n.body || "";
-    const link = n.productId ? `/?p=${n.productId}` : "/";
-
-    if (tokens.length === 0) {
-      await doc.ref.update({ sent: true, sentAt: Date.now(), sentCount: 0, note: "no tokens" });
-      continue;
-    }
-
-    const image = n.img || n.image || "";
-
-    let sentCount = 0;
-    for (const group of chunk(tokens, 500)) {
-      const message = {
-        tokens: group,
-        notification: { title, body, ...(image ? { image } : {}) },
-        webpush: {
-          notification: {
-            icon: "/icons/icon-192.png",
-            dir: "rtl",
-            lang: "ar",
-            ...(image ? { image } : {}),
-          },
-          fcmOptions: { link: `https://sultan-cosmetics-756ce.web.app${link}` },
-        },
-        data: { link },
-        ...(image ? { apns: { fcmOptions: { imageUrl: image } } } : {}),
-      };
-      try {
-        const resp = await admin.messaging().sendEachForMulticast(message);
-        sentCount += resp.successCount;
-        resp.responses.forEach((r, i) => {
-          if (!r.success) {
-            const code = r.error && r.error.code;
-            const msg = r.error && r.error.message;
-            console.error(`فشل إرسال لتوكن #${i}: ${code} — ${msg}`);
-            if (
-              code === "messaging/registration-token-not-registered" ||
-              code === "messaging/invalid-argument"
-            ) {
-              const badToken = group[i];
-              const owner = tokenDocs.find(d => d.token === badToken);
-              if (owner) badTokenIds.add(owner.id);
-            }
-          }
-        });
-      } catch (e) {
-        console.error("فشل إرسال دفعة:", e.message);
-      }
-    }
-
-    await withRetry(() => doc.ref.update({ sent: true, sentAt: Date.now(), sentCount }));
-    console.log(`انرسل "${title}" لـ ${sentCount} جهاز.`);
-  }
-
-  if (badTokenIds.size) {
-    await Promise.all([...badTokenIds].map(id => db.collection("pushTokens").doc(id).delete()));
-    console.log(`انحذف ${badTokenIds.size} توكن منتهي.`);
-  }
+  if (process.env.RESEND_LAST === "1") await resendLast(db);
+  const minutes = parseInt(process.env.LISTEN_MINUTES || "0", 10);
+  if (minutes > 0) await listen(db, minutes);
+  else await runOnce(db);
 }
 
 main()
