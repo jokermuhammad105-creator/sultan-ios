@@ -65,6 +65,20 @@ async function dryRunCheck(db) {
     tokens: docs.map(d => d.token),
     notification: { title: "test", body: "test" },
   }, true);
+  // جرب نفس شكل آخر إشعار حقيقي
+  const last = await db.collection("notifications").orderBy("sentAt", "desc").limit(3).get();
+  for (const nd of last.docs) {
+    const n = nd.data();
+    const image = n.img || n.image || "";
+    console.log(`LAST notif ${nd.id}: title=${n.title} imgType=${image.slice(0, 30)} imgLen=${image.length} keys=${Object.keys(n).join(",")}`);
+    const r2 = await admin.messaging().sendEachForMulticast({
+      tokens: docs.slice(0, 3).map(d => d.token),
+      notification: { title: n.title || "x", body: n.body || "", ...(image ? { image } : {}) },
+      ...(image ? { apns: { fcmOptions: { imageUrl: image } } } : {}),
+      webpush: { notification: { icon: "/icons/icon-192.png", ...(image ? { image } : {}) }, fcmOptions: { link: "https://sultan-cosmetics-756ce.web.app/" } },
+    }, true);
+    r2.responses.forEach((r, i) => console.log(`  real-shape #${i}: ${r.success ? "OK" : r.error.code + " — " + r.error.message}`));
+  }
   resp.responses.forEach((r, i) => {
     const d = docs[i];
     const meta = Object.keys(d).filter(k => k !== "token").map(k => `${k}=${JSON.stringify(d[k])}`).join(" ");
