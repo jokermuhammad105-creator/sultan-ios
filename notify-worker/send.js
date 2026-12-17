@@ -113,6 +113,8 @@ async function main() {
         resp.responses.forEach((r, i) => {
           if (!r.success) {
             const code = r.error && r.error.code;
+            const msg = r.error && r.error.message;
+            console.error(`فشل إرسال لتوكن #${i}: ${code} — ${msg}`);
             if (
               code === "messaging/registration-token-not-registered" ||
               code === "messaging/invalid-argument"
