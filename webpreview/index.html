@@ -3926,9 +3926,11 @@ function startCoach(ctx,steps){
 let pushTok=null;
 const NATIVE_PUSH=()=>{try{return !!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers["push-token"])}catch(e){return false}};
 let nativePerm="unknown";
+/* تطبيق الآيفون يرجع "authorized" مو "granted" — بسببها زر الإشعارات كان يرجع مطفي كل ما تطلع وترجع */
+const normPerm=v=>{v=String(v||"").replace(/'/g,"");return (v==="authorized"||v==="provisional"||v==="ephemeral"||v==="granted")?"granted":(v==="denied"?"denied":(v==="notDetermined"?"default":v||"unknown"))};
 if(NATIVE_PUSH()){
-  window.addEventListener("push-permission-state",e=>{nativePerm=e.detail;if(e.detail==="granted"&&!(!!ls.get("lamsa.pushDisabled",false)))pushToken()});
-  window.addEventListener("push-permission-request",e=>{nativePerm=e.detail});
+  window.addEventListener("push-permission-state",e=>{nativePerm=normPerm(e.detail);try{if(document.querySelector("[data-pushtog]"))render()}catch(_){}if(nativePerm==="granted"&&!(!!ls.get("lamsa.pushDisabled",false)))pushToken()});
+  window.addEventListener("push-permission-request",e=>{nativePerm=normPerm(e.detail)});
   window.addEventListener("push-token",e=>{
     const t=(e.detail&&e.detail!=="ERROR GET TOKEN")?e.detail:null;
     if(t&&t!==pushTok){pushTok=t;if(ls.get("lamsa.pushTok","")!==t){pushSync({token:t,topic:false,name:(S.customer&&S.customer.name)||"",phone:(S.customer&&S.customer.phone)||""});ls.set("lamsa.pushTok",t)}}
@@ -3939,7 +3941,7 @@ if(NATIVE_PUSH()){
 const pushOK=()=>{if(NATIVE_PUSH())return true;try{return ("Notification" in window)&&("serviceWorker" in navigator)&&!!(window.firebase&&firebase.messaging)&&firebase.messaging.isSupported()}catch(e){return false}};
 async function pushSync(o){if(!db||!uid||S.isAdmin)return;try{await db.doc("pushTokens/"+uid).set({...o,updatedAt:Date.now()},{merge:true})}catch(e){}}
 function nativeAskPermission(){return new Promise(res=>{
-  const onp=e=>{window.removeEventListener("push-permission-request",onp);res(e.detail)};
+  const onp=e=>{window.removeEventListener("push-permission-request",onp);res(normPerm(e.detail))};
   window.addEventListener("push-permission-request",onp);
   try{window.webkit.messageHandlers["push-permission-request"].postMessage("")}catch(e){window.removeEventListener("push-permission-request",onp);res("denied");return}
   setTimeout(()=>{window.removeEventListener("push-permission-request",onp);res("unknown")},8000);
