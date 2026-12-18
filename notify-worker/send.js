@@ -74,7 +74,7 @@ async function toImageUrl(img) {
     if (!res.ok) throw new Error(`HTTP ${res.status} ${await res.text()}`);
     return `${SB_URL}/storage/v1/object/public/products/${name}`;
   } catch (e) {
-    console.error("فشل رفع صورة الإشعار، راح ينرسل بدون صورة:", e.message);
+    console.error("فشل رفع صورة الإشعار، راح ينرسل بدون صورة:", e.message, e.cause ? String(e.cause.code || e.cause.message || e.cause) : "");
     return "";
   }
 }
@@ -102,7 +102,7 @@ function buildMessage(tokens, { title, body, link, image }) {
 
 async function loadTokens(db) {
   const snap = await withRetry(() => db.collection("pushTokens").get());
-  const docs = snap.docs.map(d => ({ id: d.id, token: d.data().token })).filter(d => d.token);
+  const docs = snap.docs.map(d => ({ id: d.id, token: d.data().token, native: d.data().native || "web" })).filter(d => d.token);
   return { docs, tokens: [...new Set(docs.map(d => d.token))] };
 }
 
@@ -148,6 +148,8 @@ async function sendOne(db, doc) {
       if (r.success) return;
       const code = (r.error && r.error.code) || "unknown";
       errors[code] = (errors[code] || 0) + 1;
+      const owner0 = tokenDocs.find(d => d.token === group[i]);
+      console.log(`  ✗ ${owner0 ? owner0.native : "?"}: ${code} — ${(r.error && r.error.message || "").slice(0, 160)}`);
       if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") {
         const owner = tokenDocs.find(d => d.token === group[i]);
         if (owner) badIds.add(owner.id);
