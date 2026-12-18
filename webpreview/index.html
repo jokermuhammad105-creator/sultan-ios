@@ -168,6 +168,26 @@ body.season header.top{border-bottom:1px solid color-mix(in srgb,var(--gold) 45%
 body.season-ramadan header.top,body.season-adha header.top{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C9A35A' stroke-opacity='.16' stroke-width='1'%3E%3Cpath d='M22 2l6 14 14 6-14 6-6 14-6-14-14-6 14-6z'/%3E%3Ccircle cx='22' cy='22' r='5'/%3E%3C/g%3E%3C/svg%3E");background-size:44px 44px}
 body.season-newyear header.top{box-shadow:inset 0 -2px 0 0 color-mix(in srgb,var(--gold) 70%,transparent)}
 body.season .tag{background:var(--plum);color:var(--onplum)}
+/* Christmas */
+.xlogo{position:relative;display:inline-flex;flex:none}
+body.season-christmas .brand.center{overflow:visible!important}
+body.season-christmas .brand.center>div{min-width:0;overflow:hidden}
+.xhat{position:absolute;width:36px;height:29px;top:-9px;right:-12px;transform:rotate(20deg);z-index:2;filter:drop-shadow(0 2px 2px rgba(80,0,10,.25));pointer-events:none}
+.xhat.sp{width:88px;height:72px;top:calc(50% - 96px);right:calc(50% - 80px);transform:rotate(18deg);z-index:5}
+#splash.xmas{background:radial-gradient(120% 80% at 50% 40%,#FFFFFF 0%,#FFF6F2 50%,#F6DCD6 100%)!important}
+#splash.xmas .sp-name{color:#8E0E22!important}
+body.season-christmas header.top{box-shadow:inset 0 -2px 0 0 color-mix(in srgb,var(--gold) 75%,transparent);background-image:radial-gradient(circle at 12% 30%,rgba(255,255,255,.9) 0 1.5px,transparent 2px),radial-gradient(circle at 63% 70%,rgba(255,255,255,.9) 0 1.2px,transparent 1.7px),radial-gradient(circle at 86% 22%,rgba(255,255,255,.9) 0 1.4px,transparent 1.9px);background-size:120px 60px}
+body.season-christmas .sban{box-shadow:0 16px 34px -22px rgba(120,10,25,.45),0 0 0 1px color-mix(in srgb,var(--sacc) 45%,transparent)}
+body.season-christmas .sban h2{color:#8E0E22}
+.sb-christmas .sban-k{background:#B3122A;color:#FFF8EE;border-color:#B3122A}
+.sb-christmas .schip{background:#fff;border-color:color-mix(in srgb,#C9A04A 70%,transparent);color:#8E0E22}
+.sb-christmas .xf{top:-14px;color:#C9A04A;font-size:12px;opacity:0}
+.sb-christmas .x1{right:8%}.sb-christmas .x2{right:20%;font-size:9px}.sb-christmas .x3{right:33%}.sb-christmas .x4{right:45%;font-size:14px}.sb-christmas .x5{right:57%;font-size:9px}.sb-christmas .x6{right:66%}.sb-christmas .x7{right:76%;font-size:10px}.sb-christmas .x8{right:90%}
+#xsnow{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+#xsnow i{position:absolute;top:-24px;color:#D9B867;text-shadow:0 0 4px rgba(255,255,255,.9);font-style:normal;animation:xfall linear infinite}
+@keyframes xfall{0%{transform:translate(0,-24px) rotate(0)}100%{transform:translate(var(--dx,12px),105vh) rotate(220deg)}}
+@media (prefers-reduced-motion:no-preference){.sb-christmas .xf{animation:xflake 7s linear infinite}.sb-christmas .x2{animation-delay:-1.2s;animation-duration:8.5s}.sb-christmas .x3{animation-delay:-3s}.sb-christmas .x4{animation-delay:-4.6s;animation-duration:9s}.sb-christmas .x5{animation-delay:-2.2s}.sb-christmas .x6{animation-delay:-5.4s;animation-duration:8s}.sb-christmas .x7{animation-delay:-.6s}.sb-christmas .x8{animation-delay:-6.2s;animation-duration:10s}}
+@keyframes xflake{0%{opacity:0;transform:translateY(0)}12%{opacity:.9}100%{opacity:0;transform:translateY(200px) rotate(180deg)}}
 body.season .sbtn{background:var(--plum);color:var(--onplum)}
 .scart{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:10px 14px;border-radius:14px;background:var(--soft);border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);font-size:13px;font-weight:600;color:var(--pinktext)}
 /* developer panel */
@@ -1569,8 +1589,11 @@ const THEMES={
 };
 const look=Object.assign({theme:"",size:1},(()=>{try{return JSON.parse(localStorage.getItem("lamsa.look"))||{}}catch(e){return {}}})());
 
-const SORDER=["ramadan","fitr","adha","newyear","valentine","halloween"];
+const SORDER=["ramadan","fitr","adha","christmas","newyear","valentine","halloween"];
 const SEASONS={
+ christmas:{name:"الكريسماس",em:"🎄",title:"هدايا الكريسماس… بلمسة جمال",sub:"بوكسات الهدايا والعطور والمكياج لأحلى موسم",chips:["هدايا","عطور","مكياج"],
+  v:{bg:"#FFFBF8",surface:"#FFFFFF",soft:"#FBEDEA",line:"#F1DCD7",fg:"#2B0E13",muted:"#7A5A5D",plum:"#B3122A",rose:"#1E5B3C",gold:"#C9A04A",onplum:"#FFF8EE",bar:"#B3122A",grid:"#F7E9E5",pinktext:"#9C0F25"},
+  b:{bg:"#FDF9F7",ink:"#8E0E22",acc:"#C9A04A",dark:0}},
  ramadan:{name:"رمضان",em:"🌙",title:"جمالك ينوّر ليالي رمضان",sub:"تشكيلة رمضان من العناية الليلية والعطور والهدايا",chips:["عناية ليلية","عطور","هدايا"],
   v:{bg:"#FAF6EE",surface:"#FFFFFF",soft:"#F2ECDF",line:"#E6DCC9",fg:"#101B35",muted:"#5D6378",plum:"#101B35",rose:"#2B3B68",gold:"#D6B675",onplum:"#F6E7C2",bar:"#101B35",grid:"#EEE7D7",pinktext:"#1C2A55"},
   b:{bg:"#101B35",ink:"#FAF6EE",acc:"#D6B675",dark:1}},
@@ -1601,15 +1624,25 @@ let __lastSeason=null;
 function applySeason(){const b=document.body;if(!b)return;const k=curSeason();
   SORDER.forEach(x=>b.classList.toggle("season-"+x,x===k));b.classList.toggle("season",!!k);
   if(k){const t=SEASONS[k].b;b.style.setProperty("--sbg",t.bg);b.style.setProperty("--sink",t.ink);b.style.setProperty("--sacc",t.acc)}
-  applyTheme();__lastSeason=k}
+  applyTheme();__lastSeason=k;try{ls.set("lamsa.lastSeason",k||"")}catch(e){}snowfall(k==="christmas")}
 setInterval(()=>{try{if(curSeason()!==__lastSeason){applySeason();if(S.view==="home"||S.view==="cart")render()}}catch(e){}},60000);
 function seasonYear(){const c=scfg("newyear");if(c.year)return String(c.year);const d=new Date(Date.now()+BGD_OFF);return String(d.getUTCMonth()>=9?d.getUTCFullYear()+1:d.getUTCFullYear())}
+/* Santa hat for the logo + falling snow while the Christmas season is on */
+const XHAT=`<svg class="xhat" viewBox="0 0 64 52" aria-hidden="true"><defs><linearGradient id="xhr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E52A3D"/><stop offset="1" stop-color="#A50E22"/></linearGradient></defs><path d="M8 38C10 20 22 6 38 5c10-.6 17 5 20 14-5-4-11-5-15-2 4 6 4 14 2 21z" fill="url(#xhr)"/><path d="M43 17c-4 1-8 4-10 8" stroke="#8A0A1C" stroke-width="1.6" fill="none" opacity=".45"/><rect x="3" y="34" width="46" height="13" rx="6.5" fill="#FFFFFF"/><rect x="3" y="34" width="46" height="13" rx="6.5" fill="none" stroke="#E9E1DC" stroke-width="1.2"/><circle cx="57" cy="21" r="6.5" fill="#FFFFFF" stroke="#E9E1DC" stroke-width="1.2"/></svg>`;
+function snowfall(on){try{let el=document.getElementById("xsnow");
+  if(!on){if(el)el.remove();return}
+  if(el)return;let rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}if(rm)return;
+  el=document.createElement("div");el.id="xsnow";el.setAttribute("aria-hidden","true");
+  let h="";for(let i=0;i<22;i++){const x=(i*4.6+((i*37)%11))%100,sz=8+((i*7)%9),dur=9+((i*13)%9),del=-((i*29)%17),dr=((i%2)?1:-1)*(10+(i*5)%22),op=.45+((i*3)%5)/10;
+   h+=`<i style="left:${x}%;font-size:${sz}px;animation-duration:${dur}s;animation-delay:${del}s;--dx:${dr}px;opacity:${op}">❄</i>`}
+  el.innerHTML=h;document.body.appendChild(el)}catch(e){}}
 const SDEC={
  ramadan:`<i class="sx st s1"></i><i class="sx st s2"></i><i class="sx st s3"></i><i class="sx st s4"></i>`,
  newyear:`<i class="sx sweep"></i>${[1,2,3,4,5,6,7].map(i=>`<i class="sx cf c${i}"></i>`).join("")}`,
  fitr:``,adha:``,
  halloween:`<i class="sx fl f1">✦</i><i class="sx fl f2">✧</i>`,
- valentine:`<i class="sx shine"></i>`
+ valentine:`<i class="sx shine"></i>`,
+ christmas:`${[1,2,3,4,5,6,7,8].map(i=>`<i class="sx xf x${i}">❄</i>`).join("")}`
 };
 function seasonBanner(k,isPreview){k=k||curSeason();if(!k)return "";const s=SEASONS[k],c=scfg(k);
   const title=String(c.title||"").trim()||s.title, sub=String(c.sub||"").trim()||s.sub, img=String(c.img||"").trim()||("/season/"+k+".webp"), link=String(c.link||"").trim();
@@ -1620,7 +1653,7 @@ function seasonBanner(k,isPreview){k=k||curSeason();if(!k)return "";const s=SEAS
    <div class="sban-veil"></div>${SDEC[k]||""}
    <div class="sban-t"><span class="sban-k">${esc(eyebrow)}</span><h2>${esc(title)}</h2><p>${esc(sub)}</p>
     <div class="sban-c">${(s.chips||[]).map(x=>`<button type="button" class="schip" data-sq="${esc(x)}">${esc(x)}</button>`).join("")}</div></div></section>`}
-function seasonCartNote(){const k=curSeason();if(!k)return "";const s=SEASONS[k];return `<div class="scart"><span aria-hidden="true">${s.em}</span><span>${esc(k==="newyear"?"كل عام وأنت بخير — جهّز هدايا السنة الجديدة":k==="ramadan"?"رمضان كريم — هدايا رمضان تنتظرك":k==="halloween"?"إطلالتك الجريئة تكمل هنا":k==="valentine"?"لا تنسى هدية الحب ❤️":"عيدكم مبارك — هدايا العيد جاهزة")}</span></div>`}
+function seasonCartNote(){const k=curSeason();if(!k)return "";const s=SEASONS[k];return `<div class="scart"><span aria-hidden="true">${s.em}</span><span>${esc(k==="newyear"?"كل عام وأنت بخير — جهّز هدايا السنة الجديدة":k==="ramadan"?"رمضان كريم — هدايا رمضان تنتظرك":k==="christmas"?"ميري كريسماس 🎁 جهّز هدايا الكريسماس لأحبابك":k==="halloween"?"إطلالتك الجريئة تكمل هنا":k==="valentine"?"لا تنسى هدية الحب ❤️":"عيدكم مبارك — هدايا العيد جاهزة")}</span></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-slink]");if(!b||e.target.closest("[data-sq]"))return;const a=b.dataset.slink;if(/^https?:\/\//.test(a)){window.open(a,"_blank","noopener");return}if(a==="wheel"&&typeof openWheel==="function"){openWheel();return}if(typeof openSection==="function")openSection(a.startsWith("sec:")?a.slice(4):a)});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-slink]")){e.preventDefault();e.target.click()}});
 
@@ -2583,7 +2616,7 @@ function renderTabs(){
 function topBar(){
   const u=unread();
   return `<header class="top"><div style="display:flex;gap:8px"><button class="iconbtn" data-menu aria-label="${L("menu")}">${I.menu}</button>${S.view==="home"?`<button class="iconbtn" data-setlang aria-label="${L("language")}" title="${L("language")}" style="font-size:18px">🌐</button>`:""}</div>
-  <div class="brand center" data-gohome role="button" tabindex="0" aria-label="الرئيسية"><span class="mark brandlogo"><img src="${LOGO}" alt="شعار ${esc(S.settings.storeName)}"></span><div><h1>${esc(S.settings.storeName)}</h1><small>${esc(S.settings.tagline)}</small></div></div>
+  <div class="brand center" data-gohome role="button" tabindex="0" aria-label="الرئيسية"><span class="xlogo"><span class="mark brandlogo"><img src="${LOGO}" alt="شعار ${esc(S.settings.storeName)}"></span>${curSeason()==="christmas"?XHAT:""}</span><div><h1>${esc(S.settings.storeName)}</h1><small>${esc(S.settings.tagline)}</small></div></div>
   <div style="display:flex;gap:8px">
   <button class="iconbtn" data-bell aria-label="${L("notifications")}">${I.bell}${u?`<span class="badge num">${u}</span>`:""}</button>
   <button class="iconbtn" data-go="cart" aria-label="السلة">${I.bag}${cartCount()?`<span class="badge num" id="topcart">${cartCount()}</span>`:""}</button></div></header>
@@ -4653,7 +4686,7 @@ const KING_WA="07700076075";
 
 /* ---- launch splash screen: logo zoom-in + tagline reveal, then dissolve into the app ---- */
 function showSplash(){try{
-  const d=document.createElement("div");d.id="splash";
+  const d=document.createElement("div");d.id="splash";try{if(ls.get("lamsa.lastSeason","")==="christmas")d.className="xmas"}catch(e){}
   const SPL_EXTRA={"ديور":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Dior_Logo_2022.svg/330px-Dior_Logo_2022.svg.png",
    "ماك":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/MAC_Cosmetics_logo.png/330px-MAC_Cosmetics_logo.png",
    "نارس":"https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/NARS_Cosmetics_logo.png/330px-NARS_Cosmetics_logo.png",
@@ -4666,7 +4699,7 @@ function showSplash(){try{
   const n=logos.length||1;
   const inner=Math.ceil(n/2);const ring=logos.map((u,i)=>{const o=i>=inner,k=o?i-inner:i,cnt=o?n-inner:inner,ang=Math.round(k*360/cnt+(o?180/cnt:0)),r=o?158:108;return `<span class="sp-o${o?" out":""}" style="--a:${ang}deg;--r:${r}px;--d:${(0.35+i*0.08).toFixed(2)}s"><span class="sp-b"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.sp-o').remove()"></span></span>`}).join("");
   const nm=String(S.settings.storeName||"").split(" ").map((w,i)=>`<i style="--k:${i}">${esc(w)}</i>`).join(" ");
-  d.innerHTML=`<div class="sp-stage"><div class="sp-orbit">${ring}</div><span class="sp-ring"></span><span class="sp-glow"></span><span class="sp-logo"><img src="${LOGO}" alt=""></span></div><h1 class="sp-name">${nm}</h1><p class="sp-tag">${esc(S.settings.tagline||"")}</p>`;
+  d.innerHTML=`<div class="sp-stage"><div class="sp-orbit">${ring}</div><span class="sp-ring"></span><span class="sp-glow"></span><span class="sp-logo"><img src="${LOGO}" alt=""></span>${(()=>{try{return ls.get("lamsa.lastSeason","")==="christmas"?XHAT.replace('class="xhat"','class="xhat sp"'):""}catch(e){return ""}})()}</div><h1 class="sp-name">${nm}</h1><p class="sp-tag">${esc(S.settings.tagline||"")}</p>`;
   document.body.appendChild(d);
   setTimeout(()=>{d.classList.add("out");setTimeout(()=>d.remove(),800)},3900);
 }catch(e){}}

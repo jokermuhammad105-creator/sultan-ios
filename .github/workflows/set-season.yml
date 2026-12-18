@@ -1,0 +1,21 @@
+name: set-christmas-season
+on:
+  workflow_dispatch:
+    inputs:
+      start: { default: "2026-12-18T22:00:00+03:00" }
+      end: { default: "2026-12-31T00:00:00+03:00" }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --omit=dev --no-audit --no-fund
+        working-directory: notify-worker
+      - run: node set-season.js
+        working-directory: notify-worker
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          START: ${{ github.event.inputs.start }}
+          END: ${{ github.event.inputs.end }}
