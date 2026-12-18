@@ -1,22 +1,27 @@
-// فحص توكنات الإشعارات: يرسل "dry run" (ما يوصل لأي جهاز) ويطبع حالة كل توكن ونوعه
+// فحص توكنات الإشعارات: يعرف نوع كل جهاز (آيفون/أندرويد/متصفح) عن طريق Instance ID API
 const admin = require("firebase-admin");
-admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+const creds = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+admin.initializeApp({ credential: admin.credential.cert(creds) });
 const db = admin.firestore();
 
 (async () => {
+  const { access_token } = await admin.app().options.credential.getAccessToken();
   const snap = await db.collection("pushTokens").get();
   const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.token);
   console.log(`عدد التوكنات: ${docs.length}`);
-  const resp = await admin.messaging().sendEachForMulticast({
-    tokens: docs.map(d => d.token),
-    notification: { title: "test", body: "test" },
-  }, true);
-  resp.responses.forEach((r, i) => {
-    const d = docs[i];
-    const kind = d.native || d.platform || (d.token.includes(":APA91") ? "fcm" : "?");
+  for (const [i, d] of docs.entries()) {
+    let info = "";
+    try {
+      const r = await fetch(`https://iid.googleapis.com/iid/info/${d.token}?details=true`, {
+        headers: { Authorization: `Bearer ${access_token}`, access_token_auth: "true" },
+      });
+      const j = await r.json();
+      info = `${r.status} platform=${j.platform || "?"} app=${j.application || "?"} ver=${j.applicationVersion || ""} sandbox=${j.attestStatus || ""} ${j.error || ""} ${JSON.stringify(j).slice(0, 200)}`;
+    } catch (e) {
+      info = "iid err " + e.message;
+    }
     const upd = d.updatedAt ? new Date(d.updatedAt).toISOString().slice(0, 16) : "-";
-    const keys = Object.keys(d).filter(k => !["token", "id"].includes(k)).join(",");
-    console.log(`#${i} [${kind}] ${r.success ? "OK" : r.error.code + " — " + r.error.message.slice(0, 140)} | upd=${upd} | name=${d.name || ""} | keys=${keys}`);
-  });
+    console.log(`#${i} upd=${upd} name=${d.name || ""} | ${info}`);
+  }
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
