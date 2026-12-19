@@ -1406,12 +1406,29 @@ body.hasgoal .pview{padding-bottom:60px}
 #splash.xluxe .xl-box-ribbon{position:absolute;inset:26px 0 0;width:14px;left:50%;margin-left:-7px;background:linear-gradient(180deg,#FFE3A0,#D9A441)}
 #splash.xluxe .xl-box-glow{position:absolute;left:50%;top:14px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,rgba(255,224,150,.95),rgba(255,224,150,0) 70%);animation:xlGlowBurst 2.7s ease both}
 #splash.xluxe .xl-logowrap{position:relative;z-index:3;display:grid;place-items:center;opacity:0;animation:xlLogoIn .9s cubic-bezier(.34,1.4,.4,1) 2.45s both}
-#splash.xluxe .xl-burst{position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,221,150,.9),rgba(255,221,150,0) 68%);animation:xlBurst2 1s ease 2.45s both}
+#splash.xluxe .xl-burst{position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,221,150,.9),rgba(255,221,150,0) 68%);animation:xlBurst2 1s ease 2.45s both,xlSecFade .8s ease 5.1s both}
 #splash.xluxe .xl-orbit .sp-b{background:linear-gradient(155deg,#fff,#FFF3E2)}
+#splash.xluxe .xl-orbit{animation:spSpin 14s linear infinite,xlSecFade .8s ease 5.1s both}
 #splash.xluxe .xl-logo{position:relative;z-index:3}
 #splash.xluxe .xl-hat{position:absolute;top:-20px;right:-8px;width:42px;height:34px;z-index:4;opacity:0;transform:rotate(0deg);animation:xlHatDrop .65s cubic-bezier(.3,1.4,.4,1) 3s both}
 #splash.xluxe .xl-name{position:relative;overflow:hidden;opacity:0;animation:xlNameIn .7s ease 3.9s both}
 #splash.xluxe .xl-shine{position:absolute;inset:0;width:46%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);animation:xlShineSweep 1s ease 4.5s both}
+#splash.xluxe .xl-spark{position:absolute;inset:0;pointer-events:none}
+#splash.xluxe .xl-spark i{position:absolute;top:-22px;color:#E7B65A;font-size:13px;font-style:normal;opacity:0;animation:xlSparkPop 1.1s ease both}
+/* a small gold bow knot sitting on the ribbon where the lid opens */
+#splash.xluxe .xl-box-bow{position:absolute;left:50%;top:14px;width:30px;height:16px;margin-left:-15px;z-index:1}
+#splash.xluxe .xl-box-bow b{position:absolute;top:0;width:14px;height:16px;border-radius:50% 50% 50% 0/60% 60% 40% 40%;background:linear-gradient(155deg,#FFE3A0,#C2185B 85%);box-shadow:0 2px 4px rgba(0,0,0,.25)}
+#splash.xluxe .xl-box-bow b:first-child{left:1px;transform:rotate(-18deg)}
+#splash.xluxe .xl-box-bow b:last-child{right:1px;transform:scaleX(-1) rotate(-18deg)}
+/* two small Christmas bells, hung from a gold cord above the scene, swinging gently */
+#splash.xluxe .xl-bells{position:relative;z-index:3;display:flex;gap:26px;height:30px;margin-bottom:-6px;opacity:0;animation:xlBellIn .6s ease 2.3s both,xlSecFade .8s ease 5.1s both}
+#splash.xluxe .xl-bell{display:block;width:26px;transform-origin:50% -6px;animation:xlBellSwing 1.7s ease-in-out 2.4s infinite}
+#splash.xluxe .xl-bell svg{width:100%;display:block;filter:drop-shadow(0 3px 4px rgba(122,14,53,.25))}
+#splash.xluxe .xl-bell-r{animation-delay:2.55s}
+@keyframes xlBellIn{0%{opacity:0;transform:translateY(-10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes xlBellSwing{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes xlSecFade{0%{opacity:1}100%{opacity:0}}
+@keyframes xlSparkPop{0%{opacity:0;transform:translateY(0) scale(.4)}35%{opacity:1;transform:translateY(-6px) scale(1)}100%{opacity:0;transform:translateY(-16px) scale(.7)}}
 @media (prefers-reduced-motion:reduce){#splash.xluxe *{animation:none!important;opacity:1!important;transform:none!important}}
 
 /* admin inline-edit pencil (shown on every product card to admin/staff with products permission) */
@@ -4799,7 +4816,25 @@ function showSplash(){try{
 }catch(e){}}
 /* ---- one-day-only Christmas Luxury launch intro (gift box -> logo -> shimmer name), ~6s;
    after XLUXE_UNTIL this silently stops being used and showSplash() (unchanged above) takes back over ---- */
-const XLUXE_UNTIL=Date.parse("2026-12-20T18:00:00Z");
+const XLUXE_UNTIL=Date.parse("2026-12-25T21:00:00Z"); /* through the end of Christmas Day in Baghdad (UTC+3) */
+/* tiny, self-contained chime generator (no audio files, nothing to download) — used both for the timed
+   cues during the intro and for a soft "tap" tink if the person taps the screen while it plays */
+function splTone(ctx,t0,freq,dur,gain,type){
+  try{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||"sine";o.frequency.setValueAtTime(freq,t0);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(gain,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+.05)}catch(e){}
+}
+function splPlayCue(name){try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!window.__splAC)window.__splAC=new AC();
+  const ctx=window.__splAC;if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  const now=ctx.currentTime;
+  if(name==="open"){splTone(ctx,now,660,.18,.05,"sine");splTone(ctx,now+.09,880,.22,.05,"sine")}
+  else if(name==="bells"){[988,1319,1760,1319,1976].forEach((f,i)=>splTone(ctx,now+i*.1,f,.16,.045,"triangle"))}
+  else if(name==="ding"){splTone(ctx,now,784,.9,.07,"sine");splTone(ctx,now,1568,.6,.02,"sine")}
+  else if(name==="shimmer"){[1760,2093,2637].forEach((f,i)=>splTone(ctx,now+i*.06,f,.22,.03,"sine"))}
+  else if(name==="tap"){splTone(ctx,now,1480,.14,.04,"sine");splTone(ctx,now+.03,1976,.12,.025,"sine")}
+}catch(e){}}
 function showSplashXmasLuxe(){try{
   const d=document.createElement("div");d.id="splash";d.className="xluxe";
   const ring=splBrandRing(), nm=splStoreName();
@@ -4807,20 +4842,30 @@ function showSplashXmasLuxe(){try{
     snow+=`<i style="left:${x}%;font-size:${sz}px;animation-duration:${dur}s;animation-delay:${del}s;--dx:${dr}px">❄</i>`}
   let lights="";for(let i=0;i<14;i++){const x=6+((i*71)%88),y=8+((i*53)%58),del=(i*0.27).toFixed(2);
     lights+=`<i style="left:${x}%;top:${y}%;animation-delay:${del}s"></i>`}
+  let spark="";for(let i=0;i<5;i++){const x=28+i*11,del=(4.3+i*0.12).toFixed(2);spark+=`<i style="left:${x}%;animation-delay:${del}s">✦</i>`}
+  const BELL=(cls)=>`<span class="xl-bell ${cls}"><svg viewBox="0 0 44 50" aria-hidden="true"><defs><linearGradient id="${cls}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9B0"/><stop offset=".55" stop-color="#E7B65A"/><stop offset="1" stop-color="#A9771E"/></linearGradient></defs><path d="M22 4c7 0 12 6 12 15 0 9 3 13 5 16 1 1.3 0 3-1.6 3H6.6C5 38 4 36.3 5 35c2-3 5-7 5-16C10 10 15 4 22 4z" fill="url(#${cls}g)"/><circle cx="22" cy="42" r="3.6" fill="url(#${cls}g)"/><circle cx="22" cy="4" r="3" fill="#C2185B"/><ellipse cx="18.5" cy="14" rx="2.6" ry="4" fill="#fff" opacity=".35"/></svg></span>`;
   d.innerHTML=`<div class="xl-bg"></div><div class="xl-snow" aria-hidden="true">${snow}</div><div class="xl-lights" aria-hidden="true">${lights}</div>
    <div class="xl-stage">
+    <div class="xl-bells xl-secondary" aria-hidden="true">${BELL("xl-bell-l")}${BELL("xl-bell-r")}</div>
     <div class="xl-scene">
-     <div class="xl-box" aria-hidden="true"><i class="xl-box-glow"></i><i class="xl-box-lid"></i><i class="xl-box-body"></i><i class="xl-box-ribbon"></i></div>
+     <div class="xl-box" aria-hidden="true"><i class="xl-box-glow"></i><i class="xl-box-lid"></i><i class="xl-box-body"></i><i class="xl-box-ribbon"></i><i class="xl-box-bow"><b></b><b></b></i></div>
      <div class="xl-logowrap">
-      <span class="xl-burst" aria-hidden="true"></span>
-      <div class="sp-orbit xl-orbit">${ring}</div>
+      <span class="xl-burst xl-secondary" aria-hidden="true"></span>
+      <div class="sp-orbit xl-orbit xl-secondary">${ring}</div>
       <span class="sp-logo xl-logo"><img src="${LOGO}" alt="">${XHAT.replace('class="xhat"','class="xhat sp xl-hat"')}</span>
      </div>
     </div>
-    <h1 class="sp-name xl-name">${nm}<i class="xl-shine" aria-hidden="true"></i></h1>
+    <h1 class="sp-name xl-name">${nm}<i class="xl-shine" aria-hidden="true"></i><span class="xl-spark" aria-hidden="true">${spark}</span></h1>
    </div>`;
   document.body.appendChild(d);
   splArmDismiss(d,6000,8000);
+  /* a tasteful little sound design synced to the visual beats above — gift box opening, the logo/brand-ring
+     reveal, the store name settling, and the gold shimmer — plus a soft "tink" (and an early, graceful
+     dismissal) if the person taps the screen while it's playing */
+  const cues=[[1550,"open"],[2500,"bells"],[3950,"ding"],[4550,"shimmer"]].map(([t,n])=>setTimeout(()=>splPlayCue(n),t));
+  /* tapping the splash plays its own little tink and, since a real tap IS an interaction, lets it bow out
+     early (still never before the MIN the dismiss-arming above guarantees) instead of sitting through the rest */
+  d.addEventListener("click",()=>{splPlayCue("tap");cues.forEach(clearTimeout);if(window.__splashDismiss)window.__splashDismiss()},{once:true});
 }catch(e){showSplash()}}
 
 /* admin: camera search button in admin search boxes, and the edit pencil inside sheets (image-search results) */
