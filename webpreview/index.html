@@ -1482,7 +1482,7 @@ body.printing #printArea{display:block!important;background:#fff;min-height:100v
 </style>
 
 <div id="printArea"></div>
-<button class="backbtn floatback" id="floatback" hidden><svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>رجوع للرئيسية</span></button>
+<button class="backbtn floatback" id="floatback" hidden><svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>رجوع</span></button>
 <div class="app" id="app"></div>
 <div class="tabbar" id="tabbar" hidden><nav id="tabs"></nav></div>
 <div id="overlay"></div>
@@ -2537,13 +2537,17 @@ function navLabelFor(snap){
   if(snap.view==="dev")return "وضع المطور";
   return "الرئيسية";
 }
+/* remember exactly where the user was on a screen: page scroll + every sideways row */
+function navScrollGrab(){const a=$("#app"),h=[];if(a){const els=a.querySelectorAll("*");for(let i=0;i<els.length;i++){const e=els[i];if(e.scrollLeft)h.push([i,e.scrollLeft])}}return {y:window.scrollY||0,h}}
+function navScrollPut(pos){if(!pos)return;const go=()=>{const a=$("#app");if(a&&pos.h&&pos.h.length){const els=a.querySelectorAll("*");pos.h.forEach(([i,x])=>{if(els[i])els[i].scrollLeft=x})}window.scrollTo(0,pos.y||0)};
+  go();requestAnimationFrame(()=>{go();setTimeout(go,120);setTimeout(go,400)})}
 function goBack(){
-  if(!S.navStack||!S.navStack.length)return;
-  const prev=S.navStack.pop();
-  S.__navPopping=true;
+  if(!S.navStack||!S.navStack.length){if(S.view!=="home"){S.view="home";S.pid=null;render();window.scrollTo(0,0)}return}
+  const prev=Object.assign({},S.navStack.pop()), pos=prev.__pos; delete prev.__pos;
+  S.__navPopping=true;S.justOrdered=null;
   Object.assign(S,prev);
   render();
-  window.scrollTo(0,0);
+  navScrollPut(pos);
 }
 /* ---------- hardware/gesture back-button guard (prevents back from exiting the app) ---------- */
 let backGuarded=false;
@@ -2552,8 +2556,7 @@ window.addEventListener("popstate",function(){
   backGuarded=false;
   if($("#sbg")){dismissSheet();if(document.querySelector(".drawer-bg")||S.view!=="home")navArm();return}
   if(document.querySelector(".drawer-bg")){closeDrawer();if(S.view!=="home")navArm();return}
-  if(S.view==="product"){backFromProduct();return}
-  if(S.view!=="home"){S.view="home";render();return}
+  if(S.view!=="home"){goBack();return}
 });
 function render(){
   const _ae=document.activeElement,_fid=_ae&&_ae.id&&/^(INPUT|TEXTAREA)$/.test(_ae.tagName)&&$("#app").contains(_ae)?_ae.id:null,_sel=_fid?[_ae.selectionStart,_ae.selectionEnd]:null;
@@ -2566,7 +2569,7 @@ function _render(){
    if(curJ!==window.__lastNavJ){
      if(!S.__navPopping){
        if(curNav.view==="home")S.navStack=[];
-       else if(window.__lastNav)S.navStack.push(window.__lastNav);
+       else if(window.__lastNav){const ln=Object.assign({},window.__lastNav,{__pos:navScrollGrab()});const top=S.navStack[S.navStack.length-1];const sameScr=["view","secKey","cat","pid","bq","adminTab","reelIdx"].every(k=>curNav[k]===ln[k]);if(!sameScr&&(!top||JSON.stringify(Object.assign({},top,{__pos:0}))!==JSON.stringify(Object.assign({},ln,{__pos:0}))))S.navStack.push(ln);if(S.navStack.length>40)S.navStack.shift()}
      }
      S.__navPopping=false;
      window.__lastNav=curNav; window.__lastNavJ=curJ;
@@ -2587,8 +2590,9 @@ function _render(){
   if(S.dbReady&&!window.__spl){window.__spl=1;try{const M={};["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان","لوريال","ميبلين","ماك","نارس","انستازيا","كيكو ميلانو","كاترس","فت مي"].forEach(b=>{const u=(S.brandImg||{})[b];if(u)M[b]=u});localStorage.setItem("lamsa.splashLogos",JSON.stringify(M))}catch(e){}}
   {const fb=$("#floatback");if(fb){
     const ob=app.querySelector(".pvbar .backbtn"); if(ob)ob.closest(".pvbar").classList.add("pv-hide");
-    if(S.navStack&&S.navStack.length){fb.hidden=false;const nl=navLabelFor(S.navStack[S.navStack.length-1]);fb.querySelector("span").textContent=nl==="الرئيسية"?"رجوع للرئيسية":"رجوع لـ"+nl;fb.onclick=()=>goBack()}
-    else fb.hidden=true;}}
+    if(S.navStack&&S.navStack.length){fb.hidden=false;fb.querySelector("span").textContent=L("back");fb.setAttribute("aria-label",L("back"));fb.onclick=()=>goBack()}
+    else fb.hidden=true;}
+   app.querySelectorAll(".pvbar .backbtn").forEach(b=>{const sp=b.querySelector("span");if(sp)sp.textContent=L("back");b.onclick=e=>{e.preventDefault();e.stopPropagation();goBack()}})}
   if(S.view!=="reels"&&rlObs){rlObs.disconnect();rlObs=null}
   
   if(S.view==="ai"){window.scrollTo(0,document.body.scrollHeight)}
@@ -2781,7 +2785,7 @@ function sectionView(){
   list=sortList(list,S.secSort);
   const name=sec?secName(key,sec.name):sp.name, sub=sec?sec.sub:sp.sub;
   return `<div class="secview">
-   <div class="pvbar"><button class="backbtn" data-home><svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>رجوع للرئيسية</span></button></div>
+   <div class="pvbar"><button class="backbtn" data-home><svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>رجوع</span></button></div>
    <div class="sechero" style="--g1:${(sec&&SECLOOK[key]?SECLOOK[key].g:["#FFE0EA","#FFC4D8"])[0]};--g2:${(sec&&SECLOOK[key]?SECLOOK[key].g:["#FFE0EA","#FFC4D8"])[1]}"><span class="secic">${sec?(secImg(key)?`<img class="st-img" src="${esc(secImg(key))}" alt="">`:secArt(key)):secArt("all")}</span><div style="min-width:0"><h2>${esc(name)}</h2><p>${esc(sub)} · <span class="num">${list.length}</span> منتج</p></div></div>
    ${sec?`<div class="chips">${["الكل",...sec.cats].map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${S.cat===c}">${esc(c)}</button>`).join("")}</div>`:""}
    <div style="margin-top:12px">${sortChips(S.secSort,"data-ssort")}</div>
@@ -4638,21 +4642,21 @@ function applyLangDir(){try{document.documentElement.lang=PREF.lang==="ku"?"ckb"
 try{applyLangDir()}catch(e){}
 const LANG_NAMES={ar:"العربية",ku:"کوردی",en:"English"};
 const T={
- ar:{home:"الرئيسية",reels:"ريلز",cart:"السلة",account:"حسابي",admin:"الإدارة",
+ ar:{back:"رجوع",home:"الرئيسية",reels:"ريلز",cart:"السلة",account:"حسابي",admin:"الإدارة",
   settings:"الإعدادات",backAccount:"رجوع لحسابي",appSection:"التطبيق",language:"اللغة",appearance:"المظهر",auto:"تلقائي",light:"فاتح",dark:"غامق",
   sounds:"أصوات التطبيق",imgSearch:"البحث بالصورة",colorsFont:"الألوان والخط",fontSize:"حجم الخط",small:"صغير",normal:"عادي",large:"كبير",
   resetColors:"رجوع لألوان المتجر",aboutApp:"عن التطبيق",aboutUs:"من نحن",privacy:"سياسة الخصوصية",returnPolicy:"سياسة الإرجاع والتبديل",
   whatsappUs:"تواصل ويانا بالواتساب",developer:"مطوّر التطبيق",logout:"تسجيل الخروج",login:"تسجيل الدخول",deleteAcct:"حذف حسابي",
   menu:"القائمة",notifications:"الإشعارات",search:"ابحث عن منتج أو ماركة",version:"الإصدار",pickLang:"اللغة",
   welcomeHi:"هلا بيك 💕 شنو اسمك؟",welcomeSub:"حتى نناديك باسمك ونجهز طلباتك أسرع",namePh:"اكتب اسمك",nextBtn:"التالي ←",browseNoLogin:"تصفح بدون تسجيل"},
- en:{home:"Home",reels:"Reels",cart:"Cart",account:"Account",admin:"Admin",
+ en:{back:"Back",home:"Home",reels:"Reels",cart:"Cart",account:"Account",admin:"Admin",
   settings:"Settings",backAccount:"Back to account",appSection:"App",language:"Language",appearance:"Appearance",auto:"Auto",light:"Light",dark:"Dark",
   sounds:"App Sounds",imgSearch:"Image Search",colorsFont:"Colors & Font",fontSize:"Font Size",small:"Small",normal:"Normal",large:"Large",
   resetColors:"Reset to store colors",aboutApp:"About",aboutUs:"About us",privacy:"Privacy Policy",returnPolicy:"Return & Exchange Policy",
   whatsappUs:"Chat with us on WhatsApp",developer:"App Developer",logout:"Log out",login:"Log in",deleteAcct:"Delete my account",
   menu:"Menu",notifications:"Notifications",search:"Search for a product or brand",version:"Version",pickLang:"Language",
   welcomeHi:"Hi there 💕 What's your name?",welcomeSub:"So we can greet you by name and get your orders ready faster",namePh:"Your name",nextBtn:"Next →",browseNoLogin:"Browse without signing in"},
- ku:{home:"سەرەکی",reels:"ڕیلز",cart:"سەبەتە",account:"هەژمارم",admin:"بەڕێوەبردن",
+ ku:{back:"گەڕانەوە",home:"سەرەکی",reels:"ڕیلز",cart:"سەبەتە",account:"هەژمارم",admin:"بەڕێوەبردن",
   settings:"ڕێکخستنەکان",backAccount:"گەڕانەوە بۆ هەژمارم",appSection:"ئەپ",language:"زمان",appearance:"ڕووکار",auto:"خۆکار",light:"ڕووناک",dark:"تاریک",
   sounds:"دەنگی ئەپ",imgSearch:"گەڕان بە وێنە",colorsFont:"ڕەنگ و فۆنت",fontSize:"قەبارەی فۆنت",small:"بچووک",normal:"ئاسایی",large:"گەورە",
   resetColors:"گەڕانەوە بۆ ڕەنگی فرۆشگا",aboutApp:"دەربارە",aboutUs:"دەربارەمان",privacy:"سیاسەتی تایبەتمەندی",returnPolicy:"سیاسەتی گەڕاندنەوە و گۆڕین",
