@@ -1688,7 +1688,10 @@ const DEFAULT_SETTINGS={theme:"pink",storeName:"كوزمتك السلطان",tag
 /* ---------- state ---------- */
 const S={
   view:"home", section:"makeup", cat:"الكل", q:"",
-  products:[], usingDemo:true, dbReady:false,
+  /* show the last-known real catalog instantly on launch (from an on-device cache written after every
+     successful load), instead of waiting on the network/skeleton every single time the app opens; the
+     live Firestore listener below refreshes this silently in the background the moment it's ready */
+  products:ls.get("lamsa.productsCache",[]), usingDemo:!ls.get("lamsa.productsCache",[]).length, dbReady:!!ls.get("lamsa.productsCache",[]).length,
   settings:{...DEFAULT_SETTINGS},
   customer:ls.get("lamsa.customer",null),
   cart:ls.get("lamsa.cart",{}),
@@ -4772,6 +4775,7 @@ render();
       S.dbReady=true;
       S.products=snap.docs.filter(x=>x.exists).map(x=>({id:x.id,...x.data()})).sort((a,b)=>(b.img?1:0)-(a.img?1:0)||(b.createdAt||0)-(a.createdAt||0));
       S.usingDemo=S.products.length===0;
+      if(S.products.length)try{ls.set("lamsa.productsCache",S.products)}catch(e){}
       if(DEEP&&byId(DEEP)){const d=DEEP;DEEP=null;setTimeout(()=>openProduct(d),50)}
       if(!S.usingDemo){for(const k of Object.keys(S.cart)) if(!byId(splitKey(k).id)) delete S.cart[k]; ls.set("lamsa.cart",S.cart)}
       render();
