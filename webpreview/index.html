@@ -2601,7 +2601,7 @@ function _render(){
   if(S.view==="reels") bindReels();
   if(S.view==="settings") bindSettings();
   afterRender(app,changed);updateGoal();
-  if(S.dbReady&&!window.__spl){window.__spl=1;try{const M={};["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان","لوريال","ميبلين","ماك","نارس","انستازيا","كيكو ميلانو","كاترس","فت مي"].forEach(b=>{const u=(S.brandImg||{})[b];if(u)M[b]=u});localStorage.setItem("lamsa.splashLogos",JSON.stringify(M))}catch(e){}}
+  if(S.dbReady&&!window.__spl){window.__spl=1;if(window.__splashDismiss)window.__splashDismiss();try{const M={};["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان","لوريال","ميبلين","ماك","نارس","انستازيا","كيكو ميلانو","كاترس","فت مي"].forEach(b=>{const u=(S.brandImg||{})[b];if(u)M[b]=u});localStorage.setItem("lamsa.splashLogos",JSON.stringify(M))}catch(e){}}
   {const fb=$("#floatback");if(fb){
     const ob=app.querySelector(".pvbar .backbtn"); if(ob)ob.closest(".pvbar").classList.add("pv-hide");
     const showFb=!!(S.navStack&&S.navStack.length);
@@ -4742,7 +4742,16 @@ function showSplash(){try{
   const nm=String(S.settings.storeName||"").split(" ").map((w,i)=>`<i style="--k:${i}">${esc(w)}</i>`).join(" ");
   d.innerHTML=`<div class="sp-stage"><div class="sp-orbit">${ring}</div><span class="sp-ring"></span><span class="sp-glow"></span><span class="sp-logo"><img src="${LOGO}" alt=""></span>${(()=>{try{return ls.get("lamsa.lastSeason","")==="christmas"?XHAT.replace('class="xhat"','class="xhat sp"'):""}catch(e){return ""}})()}</div><h1 class="sp-name">${nm}</h1><p class="sp-tag">${esc(S.settings.tagline||"")}</p>`;
   document.body.appendChild(d);
-  setTimeout(()=>{d.classList.add("out");setTimeout(()=>d.remove(),800)},3900);
+  /* dismiss as soon as the real store data is ready (almost instantly on a repeat visit, thanks to the
+     on-device cache above) instead of always sitting through a fixed ~4s animation; MIN keeps the logo
+     reveal from being cut off, MAX is a safety net so a slow/offline connection never blocks the app
+     behind the splash for long — this also guarantees the splash can never be the reason a tap on the
+     screen (e.g. on a brand tile) seems to do nothing */
+  const SPL_MIN=1500, SPL_MAX=4500, splT0=Date.now();
+  let splDone=false;
+  const splDismiss=()=>{if(splDone)return;splDone=true;d.classList.add("out");setTimeout(()=>d.remove(),800)};
+  window.__splashDismiss=()=>{const left=SPL_MIN-(Date.now()-splT0);if(left>0)setTimeout(splDismiss,left);else splDismiss()};
+  setTimeout(splDismiss,SPL_MAX);
 }catch(e){}}
 
 /* admin: camera search button in admin search boxes, and the edit pencil inside sheets (image-search results) */
