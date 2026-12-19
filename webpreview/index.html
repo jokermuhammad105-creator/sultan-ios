@@ -1378,6 +1378,42 @@ body.hasgoal .pview{padding-bottom:60px}
 @keyframes spFade{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
 @keyframes spBar{0%{transform:translateX(-120%)}100%{transform:translateX(220%)}}
 
+/* ---- one-day-only Christmas Luxury launch intro: pink/gold gradient + snow, a gift box that opens into
+   the logo with the orbiting brand ring and a small santa hat, then the store name settles with a gold
+   shine sweep — ~6s total, see showSplashXmasLuxe() ---- */
+@keyframes xlBgIn{0%{opacity:0}100%{opacity:1}}
+@keyframes xlSnowFall{0%{transform:translateY(-10vh) translateX(0) rotate(0deg);opacity:0}10%{opacity:1}100%{transform:translateY(115vh) translateX(var(--dx)) rotate(140deg);opacity:.2}}
+@keyframes xlTwinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes xlBoxWrap{0%{opacity:0;transform:translateY(40px) scale(.7)}22%{opacity:1;transform:translateY(0) scale(1)}62%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-14px) scale(.82)}}
+@keyframes xlLidOpen{0%,27%{transform:translateY(0) rotate(0deg);opacity:1}70%{transform:translateY(-30px) rotate(-20deg);opacity:1}100%{transform:translateY(-34px) rotate(-24deg);opacity:0}}
+@keyframes xlGlowBurst{0%,27%{opacity:0;transform:scale(.3)}45%{opacity:.9;transform:scale(1.5)}100%{opacity:0;transform:scale(2)}}
+@keyframes xlLogoIn{0%{opacity:0;transform:scale(.55)}100%{opacity:1;transform:scale(1)}}
+@keyframes xlBurst2{0%{opacity:0;transform:scale(.3)}40%{opacity:.85;transform:scale(1.3)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes xlHatDrop{0%{opacity:0;transform:translateY(-42px) rotate(-26deg)}100%{opacity:1;transform:translateY(0) rotate(-8deg)}}
+@keyframes xlNameIn{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes xlShineSweep{0%{transform:translateX(-160%) skewX(-18deg);opacity:0}8%{opacity:.9}92%{opacity:.9}100%{transform:translateX(260%) skewX(-18deg);opacity:0}}
+#splash.xluxe{background:linear-gradient(160deg,#FFE9F1 0%,#FFD9E6 35%,#FBEFE0 100%)!important;overflow:hidden}
+#splash.xluxe .xl-bg{position:absolute;inset:0;z-index:0;opacity:0;animation:xlBgIn 1.1s ease both;background:radial-gradient(42% 30% at 18% 18%,rgba(255,215,140,.55),transparent 70%),radial-gradient(38% 28% at 85% 24%,rgba(255,180,205,.5),transparent 70%),radial-gradient(55% 40% at 50% 100%,rgba(196,30,58,.16),transparent 70%)}
+#splash.xluxe .xl-snow,#splash.xluxe .xl-lights{position:absolute;inset:0;z-index:1;pointer-events:none}
+#splash.xluxe .xl-snow i{position:absolute;top:-8%;color:#fff;font-style:normal;text-shadow:0 0 6px rgba(255,255,255,.8);animation:xlSnowFall linear infinite}
+#splash.xluxe .xl-lights i{position:absolute;width:5px;height:5px;border-radius:50%;background:#FFD989;box-shadow:0 0 10px 3px rgba(255,201,110,.85);animation:xlTwinkle 2.6s ease-in-out infinite}
+#splash.xluxe .xl-stage{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px}
+#splash.xluxe .xl-scene{display:grid;place-items:center;width:220px;height:220px}
+#splash.xluxe .xl-scene>*{grid-area:1/1}
+#splash.xluxe .xl-box{position:relative;z-index:2;width:118px;height:96px;animation:xlBoxWrap 2.7s cubic-bezier(.34,1.3,.4,1) both}
+#splash.xluxe .xl-box-body{position:absolute;inset:26px 0 0;border-radius:10px;background:linear-gradient(155deg,#C2185B,#7A0E35);box-shadow:0 16px 30px -12px rgba(122,14,53,.55)}
+#splash.xluxe .xl-box-lid{position:absolute;left:-6px;right:-6px;top:18px;height:26px;border-radius:9px;background:linear-gradient(155deg,#E7B65A,#B5852A);box-shadow:0 8px 16px -8px rgba(0,0,0,.35);transform-origin:50% 100%;animation:xlLidOpen 2.7s ease both}
+#splash.xluxe .xl-box-ribbon{position:absolute;inset:26px 0 0;width:14px;left:50%;margin-left:-7px;background:linear-gradient(180deg,#FFE3A0,#D9A441)}
+#splash.xluxe .xl-box-glow{position:absolute;left:50%;top:14px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,rgba(255,224,150,.95),rgba(255,224,150,0) 70%);animation:xlGlowBurst 2.7s ease both}
+#splash.xluxe .xl-logowrap{position:relative;z-index:3;display:grid;place-items:center;opacity:0;animation:xlLogoIn .9s cubic-bezier(.34,1.4,.4,1) 2.45s both}
+#splash.xluxe .xl-burst{position:absolute;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,221,150,.9),rgba(255,221,150,0) 68%);animation:xlBurst2 1s ease 2.45s both}
+#splash.xluxe .xl-orbit .sp-b{background:linear-gradient(155deg,#fff,#FFF3E2)}
+#splash.xluxe .xl-logo{position:relative;z-index:3}
+#splash.xluxe .xl-hat{position:absolute;top:-20px;right:-8px;width:42px;height:34px;z-index:4;opacity:0;transform:rotate(0deg);animation:xlHatDrop .65s cubic-bezier(.3,1.4,.4,1) 3s both}
+#splash.xluxe .xl-name{position:relative;overflow:hidden;opacity:0;animation:xlNameIn .7s ease 3.9s both}
+#splash.xluxe .xl-shine{position:absolute;inset:0;width:46%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);animation:xlShineSweep 1s ease 4.5s both}
+@media (prefers-reduced-motion:reduce){#splash.xluxe *{animation:none!important;opacity:1!important;transform:none!important}}
+
 /* admin inline-edit pencil (shown on every product card to admin/staff with products permission) */
 .admedit{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:0;background:var(--pinktext);display:grid;place-items:center;z-index:2;box-shadow:var(--shadow)}
 .admedit svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.2}
@@ -4726,8 +4762,7 @@ function langSheetHTML(){return `<h3 style="font-size:20px;margin-bottom:12px">$
 const KING_WA="07700076075";
 
 /* ---- launch splash screen: logo zoom-in + tagline reveal, then dissolve into the app ---- */
-function showSplash(){try{
-  const d=document.createElement("div");d.id="splash";try{if(ls.get("lamsa.lastSeason","")==="christmas")d.className="xmas"}catch(e){}
+function splBrandRing(){
   const SPL_EXTRA={"ديور":"https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Dior_Logo_2022.svg/330px-Dior_Logo_2022.svg.png",
    "ماك":"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/MAC_Cosmetics_logo.png/330px-MAC_Cosmetics_logo.png",
    "نارس":"https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/NARS_Cosmetics_logo.png/330px-NARS_Cosmetics_logo.png",
@@ -4738,8 +4773,21 @@ function showSplash(){try{
   let saved={};try{saved=JSON.parse(localStorage.getItem("lamsa.splashLogos")||"{}")||{}}catch(e){}
   const logos=SPL_BRANDS.map(b=>saved[b]||BRAND_LOGO[b]||SPL_EXTRA[b]).filter(Boolean);
   const n=logos.length||1;
-  const inner=Math.ceil(n/2);const ring=logos.map((u,i)=>{const o=i>=inner,k=o?i-inner:i,cnt=o?n-inner:inner,ang=Math.round(k*360/cnt+(o?180/cnt:0)),r=o?158:108;return `<span class="sp-o${o?" out":""}" style="--a:${ang}deg;--r:${r}px;--d:${(0.35+i*0.08).toFixed(2)}s"><span class="sp-b"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.sp-o').remove()"></span></span>`}).join("");
-  const nm=String(S.settings.storeName||"").split(" ").map((w,i)=>`<i style="--k:${i}">${esc(w)}</i>`).join(" ");
+  const inner=Math.ceil(n/2);
+  return logos.map((u,i)=>{const o=i>=inner,k=o?i-inner:i,cnt=o?n-inner:inner,ang=Math.round(k*360/cnt+(o?180/cnt:0)),r=o?158:108;return `<span class="sp-o${o?" out":""}" style="--a:${ang}deg;--r:${r}px;--d:${(0.35+i*0.08).toFixed(2)}s"><span class="sp-b"><img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.sp-o').remove()"></span></span>`}).join("");
+}
+function splStoreName(){return String(S.settings.storeName||"").split(" ").map((w,i)=>`<i style="--k:${i}">${esc(w)}</i>`).join(" ")}
+/* wires up the splash's auto-dismiss (tied to real data readiness, with a safety-net cap) — shared by
+   both the regular splash and the limited-time Christmas-luxury intro below */
+function splArmDismiss(d,minMs,maxMs){
+  const t0=Date.now();let done=false;
+  const dismiss=()=>{if(done)return;done=true;d.classList.add("out");setTimeout(()=>d.remove(),900)};
+  window.__splashDismiss=()=>{const left=minMs-(Date.now()-t0);if(left>0)setTimeout(dismiss,left);else dismiss()};
+  setTimeout(dismiss,maxMs);
+}
+function showSplash(){try{
+  const d=document.createElement("div");d.id="splash";try{if(ls.get("lamsa.lastSeason","")==="christmas")d.className="xmas"}catch(e){}
+  const ring=splBrandRing(), nm=splStoreName();
   d.innerHTML=`<div class="sp-stage"><div class="sp-orbit">${ring}</div><span class="sp-ring"></span><span class="sp-glow"></span><span class="sp-logo"><img src="${LOGO}" alt=""></span>${(()=>{try{return ls.get("lamsa.lastSeason","")==="christmas"?XHAT.replace('class="xhat"','class="xhat sp"'):""}catch(e){return ""}})()}</div><h1 class="sp-name">${nm}</h1><p class="sp-tag">${esc(S.settings.tagline||"")}</p>`;
   document.body.appendChild(d);
   /* dismiss as soon as the real store data is ready (almost instantly on a repeat visit, thanks to the
@@ -4747,12 +4795,33 @@ function showSplash(){try{
      reveal from being cut off, MAX is a safety net so a slow/offline connection never blocks the app
      behind the splash for long — this also guarantees the splash can never be the reason a tap on the
      screen (e.g. on a brand tile) seems to do nothing */
-  const SPL_MIN=1500, SPL_MAX=4500, splT0=Date.now();
-  let splDone=false;
-  const splDismiss=()=>{if(splDone)return;splDone=true;d.classList.add("out");setTimeout(()=>d.remove(),800)};
-  window.__splashDismiss=()=>{const left=SPL_MIN-(Date.now()-splT0);if(left>0)setTimeout(splDismiss,left);else splDismiss()};
-  setTimeout(splDismiss,SPL_MAX);
+  splArmDismiss(d,1500,4500);
 }catch(e){}}
+/* ---- one-day-only Christmas Luxury launch intro (gift box -> logo -> shimmer name), ~6s;
+   after XLUXE_UNTIL this silently stops being used and showSplash() (unchanged above) takes back over ---- */
+const XLUXE_UNTIL=Date.parse("2026-12-20T18:00:00Z");
+function showSplashXmasLuxe(){try{
+  const d=document.createElement("div");d.id="splash";d.className="xluxe";
+  const ring=splBrandRing(), nm=splStoreName();
+  let snow="";for(let i=0;i<26;i++){const x=(i*3.9+((i*41)%13))%100,sz=6+((i*7)%10),dur=5+((i*11)%6),del=-((i*23)%12)/3,dr=((i%2)?1:-1)*(8+(i*5)%20);
+    snow+=`<i style="left:${x}%;font-size:${sz}px;animation-duration:${dur}s;animation-delay:${del}s;--dx:${dr}px">❄</i>`}
+  let lights="";for(let i=0;i<14;i++){const x=6+((i*71)%88),y=8+((i*53)%58),del=(i*0.27).toFixed(2);
+    lights+=`<i style="left:${x}%;top:${y}%;animation-delay:${del}s"></i>`}
+  d.innerHTML=`<div class="xl-bg"></div><div class="xl-snow" aria-hidden="true">${snow}</div><div class="xl-lights" aria-hidden="true">${lights}</div>
+   <div class="xl-stage">
+    <div class="xl-scene">
+     <div class="xl-box" aria-hidden="true"><i class="xl-box-glow"></i><i class="xl-box-lid"></i><i class="xl-box-body"></i><i class="xl-box-ribbon"></i></div>
+     <div class="xl-logowrap">
+      <span class="xl-burst" aria-hidden="true"></span>
+      <div class="sp-orbit xl-orbit">${ring}</div>
+      <span class="sp-logo xl-logo"><img src="${LOGO}" alt="">${XHAT.replace('class="xhat"','class="xhat sp xl-hat"')}</span>
+     </div>
+    </div>
+    <h1 class="sp-name xl-name">${nm}<i class="xl-shine" aria-hidden="true"></i></h1>
+   </div>`;
+  document.body.appendChild(d);
+  splArmDismiss(d,6000,8000);
+}catch(e){showSplash()}}
 
 /* admin: camera search button in admin search boxes, and the edit pencil inside sheets (image-search results) */
 document.addEventListener("click",e=>{
@@ -4762,7 +4831,7 @@ document.addEventListener("click",e=>{
 },true);
 
 /* ---------- boot ---------- */
-try{showSplash()}catch(e){}
+try{Date.now()<XLUXE_UNTIL?showSplashXmasLuxe():showSplash()}catch(e){try{showSplash()}catch(e2){}}
 render();
 (async()=>{
   if(!window.firebase){toast("ما گدرنا نتصل بالسيرفر، تأكد من الإنترنت");return}
