@@ -954,6 +954,7 @@ h1,h2,h3{font-weight:700;letter-spacing:-.2px}
 /* phones: keep everything inside the screen */
 html,body{max-width:100%;overflow-x:clip}
 #app{overflow-x:clip}
+#app.fb-pad{padding-top:52px}
 @media (max-width:420px){
   .top .brand.center h1{font-size:17px}
   .top .brand.center{gap:8px}
@@ -2600,8 +2601,12 @@ function _render(){
   if(S.dbReady&&!window.__spl){window.__spl=1;try{const M={};["إبراهيم القرشي","شيكلام","ديور","لوكس","هدى بيوتي","نوت","NYX","سيرافي","ركسونا","نيفيا","كوجي سان","لوريال","ميبلين","ماك","نارس","انستازيا","كيكو ميلانو","كاترس","فت مي"].forEach(b=>{const u=(S.brandImg||{})[b];if(u)M[b]=u});localStorage.setItem("lamsa.splashLogos",JSON.stringify(M))}catch(e){}}
   {const fb=$("#floatback");if(fb){
     const ob=app.querySelector(".pvbar .backbtn"); if(ob)ob.closest(".pvbar").classList.add("pv-hide");
-    if(S.navStack&&S.navStack.length){fb.hidden=false;fb.querySelector("span").textContent=L("back");fb.setAttribute("aria-label",L("back"));fb.onclick=()=>goBack()}
-    else fb.hidden=true;}
+    const showFb=!!(S.navStack&&S.navStack.length);
+    if(showFb){fb.hidden=false;fb.querySelector("span").textContent=L("back");fb.setAttribute("aria-label",L("back"));fb.onclick=()=>goBack()}
+    else fb.hidden=true;
+    /* reserve space under the floating back pill on views with no in-page back bar of their own (cart/account/admin/dev/cats/brands),
+       so it never overlaps a heading or banner at the top of the view; reels is a full-bleed overlay view and is excluded */
+    app.classList.toggle("fb-pad",showFb&&!ob&&S.view!=="reels");}
    app.querySelectorAll(".pvbar .backbtn").forEach(b=>{const sp=b.querySelector("span");if(sp)sp.textContent=L("back");b.onclick=e=>{e.preventDefault();e.stopPropagation();goBack()}})}
   if(S.view!=="reels"&&rlObs){rlObs.disconnect();rlObs=null}
   
@@ -4617,7 +4622,7 @@ function adminQlinksView(){
 function catsView(){
   const s=S.settings;
   const soc=[["telegram",s.telegram,"تلكرام"],["instagram",s.instagram,"انستكرام"],["whatsapp",s.whatsapp?waTo(s.whatsapp,"مرحبا"):"","واتساب"],["facebook",s.facebook,"فيسبوك"]].filter(x=>x[1]);
-  return `<div class="bview"><div style="height:52px"></div>
+  return `<div class="bview">
   <div class="sechero" style="--g1:#FFE0EA;--g2:#FFC4D8"><span class="secic" style="font-size:34px">🗂️</span><div style="min-width:0"><h2>الأقسام</h2><p>تصفّح كل أقسام ${esc(s.storeName)}</p></div></div>
   ${qlinksBlock()}
   <div class="srow" style="margin-top:14px"><div class="srow-in">${secTile("all","الكل")}${Object.entries(SECTIONS).map(([k,sec])=>secTile(k,secName(k,sec.name))).join("")}</div></div>
@@ -4626,7 +4631,7 @@ function catsView(){
 }
 function brandsData(){const m=new Map();productsList().forEach(p=>{if(!p.brand||isBundle(p))return;const x=m.get(p.brand)||{c:p.color||"#D12F6A",n:0};x.n++;m.set(p.brand,x)});return [...m].sort((a,b)=>b[1].n-a[1].n)}
 function brandsView(){const L=brandsData(),q=normQ(S.bq||""),F2=q?L.filter(([b])=>normQ(b).includes(q)):L;
-  return `<div class="bview"><div style="height:52px"></div>
+  return `<div class="bview">
   <div class="sechero" style="--g1:#FFE0EA;--g2:#FFC4D8"><span class="secic" style="font-size:34px">🏷️</span><div style="min-width:0"><h2>كل البراندات</h2><p><span class="num">${L.length}</span> براند بالمتجر</p></div></div>
   <label class="search" style="margin-top:12px">${I.search}<input id="bq" type="search" placeholder="ابحث عن براند" value="${esc(S.bq||"")}" autocomplete="off" aria-label="بحث البراندات"></label>
   <div class="bgrid" id="bgrid">${F2.length?F2.map(([b,x])=>brandBubble(b,x.c,x.n)).join(""):`<div class="empty" style="grid-column:1/-1">ما لكينا براند بهذا الاسم.</div>`}</div></div>`}
@@ -4753,6 +4758,10 @@ render();
   try{await firebase.auth().signInAnonymously()}catch(e){console.error("auth",e)}
   const cu=firebase.auth().currentUser; uid=cu?cu.uid:null;
   db=firebase.firestore();
+  /* cache the store's data on-device so a repeat visit shows the real products instantly from
+     cache while syncing in the background, instead of waiting on a fresh network round-trip
+     every single time the app opens (this was the main cause of the long "stuck loading" wait) */
+  try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
   setTimeout(pushInit,1500);
   try{const st=firebase.storage();assets={upload:async f=>{const ref=st.ref().child("products/"+Date.now()+"_"+String(f.name||"img").replace(/[^\w.-]/g,""));await ref.put(f);return {url:await ref.getDownloadURL()}}}}catch(e){assets=null}
   sample=null;user=null;
