@@ -56,6 +56,16 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;c
 .iconbtn svg{width:20px;height:20px;stroke:var(--fg);fill:none}
 .badge{position:absolute;top:-3px;left:-3px;min-width:19px;height:19px;border-radius:10px;background:var(--plum);color:var(--onplum);font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 2px var(--bg)}
 .demo{background:var(--soft);color:var(--muted);border-radius:var(--r-sm);padding:8px 12px;font-size:12px;margin-bottom:12px;border-inline-start:3px solid var(--gold)}
+.skgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.skcard{background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--line);padding:6px}
+.skcard .skthumb{aspect-ratio:1/1;border-radius:calc(var(--r-lg) - 6px);background:var(--soft)}
+.skcard .skline{height:11px;border-radius:6px;background:var(--soft);margin:10px 6px 0}
+.skcard .skline.w60{width:60%}
+.skcard .skline.w40{width:40%;margin-top:8px}
+.skshimmer .skthumb,.skshimmer .skline{position:relative;overflow:hidden}
+.skshimmer .skthumb::after,.skshimmer .skline::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--fg) 7%,transparent),transparent);animation:skwave 1.3s infinite}
+@keyframes skwave{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.skshimmer .skthumb::after,.skshimmer .skline::after{animation:none}}
 
 /* ---------- search ---------- */
 .search{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 16px;height:50px;transition:border-color .15s,box-shadow .15s}
@@ -99,7 +109,7 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;c
 
 /* ---------- product cards ---------- */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
-.card{background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--line);display:flex;flex-direction:column;text-align:right;padding:6px;position:relative;transition:box-shadow .2s,transform .2s}
+.card{background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--line);display:flex;flex-direction:column;text-align:right;padding:6px;position:relative;transition:box-shadow .2s,transform .2s;content-visibility:auto;contain-intrinsic-size:auto 268px}
 .card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
 .thumb{aspect-ratio:1/1;max-width:100%;width:100%;display:grid;place-items:center;position:relative;background:radial-gradient(90% 80% at 50% 35%,var(--surface),var(--soft) 75%);border-radius:calc(var(--r-lg) - 6px);overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover}
@@ -2443,7 +2453,7 @@ const FCM_VAPID_KEY="BAAMARDP9QYF28_FjlA-9Sl85wHl9o5SVkerYO84R-MHnuFb9ev8rICGkeg
 const ADMIN_HASH0="cc448cc9f6a229fc5723e0c24db452575c932b250167e546c29299c0aa631938";
 const SEED={"products": {}, "coupons": {}, "settings": {"banner": "خصم ٢٠٪ على مجموعة فيتامين سي هذا الأسبوع", "cities": "بغداد، البصرة، أربيل، النجف، كربلاء، الموصل", "currency": "د.ع", "delivery": 5000, "freeOver": 75000, "returnPolicy": "• يمكن إرجاع أو تبديل المنتج خلال ٣ أيام من الاستلام إذا كان مغلق وبتغليفه الأصلي.\n• المنتجات المفتوحة أو المجرّبة ما تنرجع لأسباب صحية.\n• إذا وصلج منتج تالف أو غلط، نبدله مجاناً — راسلينا على الواتساب مع صورة خلال ٢٤ ساعة.\n• أجرة التوصيل ما تنرجع إلا إذا الخطأ منّا.", "storeName": "كوزمتك السلطان", "tagline": "مكياج وعناية بالبشرة", "theme": "pink", "whatsapp": "9647700076075"}};
 
-const productsList=()=>S.usingDemo?DEMO:S.products;
+const productsList=()=>!S.dbReady?[]:(S.usingDemo?DEMO:S.products);
 const byId=id=>productsList().find(p=>p.id===id);
 const cartCount=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
 const unread=()=>S.notifs.filter(n=>n.at>S.notifSeen).length;
@@ -2624,7 +2634,7 @@ function topBar(){
   <div style="display:flex;gap:8px">
   <button class="iconbtn" data-bell aria-label="${L("notifications")}">${I.bell}${u?`<span class="badge num">${u}</span>`:""}</button>
   <button class="iconbtn" data-go="cart" aria-label="السلة">${I.bag}${cartCount()?`<span class="badge num" id="topcart">${cartCount()}</span>`:""}</button></div></header>
-  ${S.usingDemo?`<div class="demo">${S.dbReady?"المتجر فارغ حالياً، تظهر منتجات تجريبية. أضف منتجاتك من لوحة المدير.":"تعرض هاي النسخة منتجات تجريبية لأن قاعدة بيانات المتجر غير متاحة بهذا العرض."}</div>`:""}`;
+  ${S.dbReady&&S.usingDemo?`<div class="demo">المتجر فارغ حالياً، تظهر منتجات تجريبية. أضف منتجاتك من لوحة المدير.</div>`:""}`;
 }
 
 const bundleItems=p=>String(p.contents||"").split(/\n|،/).map(x=>x.trim()).filter(Boolean);
@@ -2731,6 +2741,7 @@ function secTile(k,name){
 function secRow(){
   return `<section class="srow" aria-label="الأقسام"><div class="srow-in">${secTile("all","الكل")}${Object.entries(SECTIONS).map(([k,s])=>secTile(k,secName(k,s.name))).join("")}</div></section>`;
 }
+function skeletonGrid(){const n=6;return `<section class="skgrid skshimmer" aria-hidden="true">${Array.from({length:n}).map(()=>`<div class="skcard"><div class="skthumb"></div><div class="skline w60"></div><div class="skline w40"></div></div>`).join("")}</section>`}
 function blockHead(title,more,extra){return `<div class="bh"><h3>${title}</h3>${extra||""}<span style="flex:1"></span>${more?`<button class="link" data-sec="${more}">الكل</button>`:""}</div>`}
 function offersBlock(){
   const list=productsList().filter(p=>p.oldPrice>p.price&&(p.stock|0)>0); if(!list.length) return "";
@@ -2748,9 +2759,27 @@ function recentRow(){
   return `<section class="trend recent" aria-label="شاهدتها مؤخراً"><div class="th"><b>شاهدتها مؤخراً</b><button class="link" data-clearrecent>مسح</button></div><div class="hscroll">${list.map(p=>card(p)).join("")}</div></section>`;
 }
 function bestBlock(){const l=bestList();if(!l.length)return "";return `<section class="hblock" aria-label="الأكثر مبيعاً">${blockHead('الأكثر مبيعاً <span aria-hidden="true">⭐</span>',"best")}<div class="grid">${l.slice(0,8).map(p=>card(p)).join("")}</div></section>`}
+/* relevance score for a product against a search query: higher = closer match, so the exact item the user
+   scanned/photographed/typed lands first instead of being buried in the results list */
+function matchScore(p,t,words,cleanCode){
+  const codes=String(p.barcode||"").split(/[,،\s]+/).filter(Boolean);
+  if(cleanCode&&codes.includes(cleanCode))return 1000;
+  if(codes.some(c=>c&&(c===t||c.includes(t))))return 900;
+  const name=normQ(p.name||""),brand=normQ(p.brand||"");
+  if(name===t)return 800;
+  if(brand&&(brand+" "+name)===t)return 780;
+  if(name.startsWith(t))return 700;
+  let s=0;
+  for(const w of words){
+    if(name===w)s+=120;else if(name.startsWith(w))s+=70;else if(name.includes(" "+w))s+=50;else if(name.includes(w))s+=30;
+    if(brand===w)s+=60;else if(brand.includes(w))s+=20;
+  }
+  return s}
 function qResults(){const raw=String(S.q||"").trim(),t=normQ(raw);if(!t)return "";
-  const words=t.split(" ").filter(Boolean);
-  const all=sortList(productsList().filter(p=>{const h=normQ((p.name||"")+" "+(p.brand||"")+" "+(p.tags||[]).join(" ")+" "+(p.cat||"")+" "+(p.barcode||""));return words.every(w=>h.includes(w))}),S.qSort);
+  const words=t.split(" ").filter(Boolean),cleanCode=raw.replace(/\s/g,"");
+  let all=productsList().filter(p=>{const h=normQ((p.name||"")+" "+(p.brand||"")+" "+(p.tags||[]).join(" ")+" "+(p.cat||"")+" "+(p.barcode||""));return words.every(w=>h.includes(w))});
+  if(!S.qSort)all=all.map(p=>[p,matchScore(p,t,words,cleanCode)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  else all=sortList(all,S.qSort);
   const lim=S.qLim||40,l=all.slice(0,lim);
   return `<div class="rowhead"><h3>نتائج «${esc(raw)}»</h3><span class="muted num" style="font-size:13px">${all.length} منتج</span></div>${sortChips(S.qSort,"data-qsort")}
   ${all.length?`<div class="grid">${l.map(p=>card(p)).join("")}</div>${all.length>l.length?`<button class="btn ghost" data-qmore style="width:100%;margin-top:12px">عرض المزيد (${all.length-l.length})</button>`:""}`:`<div class="empty">ما لكينا شي بهذا الاسم. جرّب حروف ثانية.</div>`}`}
@@ -2767,7 +2796,7 @@ function homeView(){
   <div class="sbox${typing?" typing":""}"><label class="search">${I.search}<input id="q" type="search" placeholder="${L("search")}" value="${esc(S.q||"")}" aria-label="${L("search")}" autocomplete="off" enterkeyhint="search"></label>${searchTools()}${F("sugg")?suggBlock():""}</div>
   <div id="qres">${qResults()}</div>
   <div id="hblocks" ${typing?"hidden":""}>
-  ${seasonBanner()}${F("banners")?carousel():""}${secRow()}${F("brands")?brandsRow():""}${F("best")?bestBlock():""}${F("offers")?offersBlock():""}${F("trend")?trendBlock():""}
+  ${seasonBanner()}${F("banners")?carousel():""}${secRow()}${!S.dbReady?skeletonGrid():`${F("brands")?brandsRow():""}${F("best")?bestBlock():""}${F("offers")?offersBlock():""}${F("trend")?trendBlock():""}`}
   ${wheelReady()?`<button class="wheelfab" data-wheel aria-label="عجلة الحظ"><span class="fw">${wheelSVG()}</span><i class="fpin"></i></button>`:""}</div>`;
 }
 const SPECIAL={best:{name:"الأكثر مبيعاً",sub:"المنتجات اللي الكل يطلبها",ic:"⭐"},offers:{name:"العروض",sub:"كل المنتجات المخفّضة",ic:"🏷️"},new:{name:"وصلنا حديثاً",sub:"آخر المنتجات اللي وصلت",ic:"✨"},all:{name:"كل المنتجات",sub:"كل اللي بالمتجر",ic:"🛍️"}};
@@ -2789,7 +2818,7 @@ function sectionView(){
    <div class="sechero" style="--g1:${(sec&&SECLOOK[key]?SECLOOK[key].g:["#FFE0EA","#FFC4D8"])[0]};--g2:${(sec&&SECLOOK[key]?SECLOOK[key].g:["#FFE0EA","#FFC4D8"])[1]}"><span class="secic">${sec?(secImg(key)?`<img class="st-img" src="${esc(secImg(key))}" alt="">`:secArt(key)):secArt("all")}</span><div style="min-width:0"><h2>${esc(name)}</h2><p>${esc(sub)} · <span class="num">${list.length}</span> منتج</p></div></div>
    ${sec?`<div class="chips">${["الكل",...sec.cats].map(c=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${S.cat===c}">${esc(c)}</button>`).join("")}</div>`:""}
    <div style="margin-top:12px">${sortChips(S.secSort,"data-ssort")}</div>
-   ${list.length?`<div class="grid">${list.map(p=>card(p)).join("")}</div>`:`<div class="empty">ماكو منتجات هنا بعد.</div>`}
+   ${!S.dbReady?skeletonGrid():list.length?`<div class="grid">${list.map(p=>card(p)).join("")}</div>`:`<div class="empty">ماكو منتجات هنا بعد.</div>`}
   </div>`;
 }
 
