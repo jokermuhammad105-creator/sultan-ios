@@ -274,7 +274,17 @@ body.season .sbtn{background:var(--plum);color:var(--onplum)}
 /* ---------- tab bar ---------- */
 .tabbar{position:fixed;bottom:0;left:0;right:0;z-index:6;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
 .tabbar nav{max-width:448px;margin:0 auto;display:grid;grid-auto-columns:1fr;grid-auto-flow:column;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:4px;pointer-events:auto}
-body.season-christmas .tabbar nav{background-image:radial-gradient(circle at 10% 20%,#8FB7E8 0 1.8px,rgba(143,183,232,.35) 1.8px 2.6px,transparent 3px),radial-gradient(circle at 34% 75%,#8FB7E8 0 1.5px,rgba(143,183,232,.35) 1.5px 2.2px,transparent 2.6px),radial-gradient(circle at 58% 25%,#8FB7E8 0 2px,rgba(143,183,232,.35) 2px 2.8px,transparent 3.2px),radial-gradient(circle at 82% 70%,#8FB7E8 0 1.6px,rgba(143,183,232,.35) 1.6px 2.3px,transparent 2.7px),color-mix(in srgb,var(--surface) 94%,transparent);background-size:120px 60px,120px 60px,120px 60px,120px 60px,auto}
+body.season-christmas .tabbar nav{position:relative;overflow:visible}
+body.season-christmas .tabbar nav::before{content:"";position:absolute;left:10px;right:10px;top:-7px;height:14px;pointer-events:none;z-index:1;
+ background:
+  radial-gradient(circle 6px at 7% 11px,#fff 99%,transparent 100%),
+  radial-gradient(circle 5px at 21% 12px,#fff 99%,transparent 100%),
+  radial-gradient(circle 7px at 37% 10px,#fff 99%,transparent 100%),
+  radial-gradient(circle 5px at 53% 12px,#fff 99%,transparent 100%),
+  radial-gradient(circle 6.5px at 69% 11px,#fff 99%,transparent 100%),
+  radial-gradient(circle 5px at 85% 12px,#fff 99%,transparent 100%),
+  radial-gradient(circle 6px at 98% 11px,#fff 99%,transparent 100%);
+ filter:drop-shadow(0 1.5px 2px rgba(0,0,0,.14))}
 .tab{background:none;border:0;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--muted);position:relative;border-radius:18px;transition:color .15s,background .15s}
 .tab svg{width:22px;height:22px;stroke:currentColor;fill:none}
 .tab[aria-current="page"]{color:var(--pinktext);font-weight:700;background:var(--soft)}
