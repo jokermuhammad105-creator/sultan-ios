@@ -3702,7 +3702,11 @@ function bindCommon(){
     const card=b.querySelector(".st-card"), burst=document.createElement("span");burst.className="st-burst";
     burst.innerHTML=Array.from({length:10},(_,i)=>`<i style="--a:${i*36}deg;--r:${34+(i%3)*8}px"></i>`).join("");
     card.appendChild(burst);
-    setTimeout(()=>openSection(b.dataset.sec),360);
+    /* the user may tap elsewhere (e.g. the Home tab) during this 360ms flourish; only follow through into the
+       section if we're still on the same screen they tapped from, so a later tap (Home, another tab, back) isn't
+       silently overridden a third of a second after the user already moved on */
+    const vTap=S.view;
+    setTimeout(()=>{if(S.view!==vTap)return;openSection(b.dataset.sec)},360);
   });
   app.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>{const y=S.homeScroll||0;S.view="home";render();requestAnimationFrame(()=>window.scrollTo(0,y))});
   app.querySelectorAll("[data-brand]").forEach(b=>b.onclick=()=>{S.q=b.dataset.brand;render();window.scrollTo(0,0)});
