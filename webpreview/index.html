@@ -115,6 +115,11 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;c
 .thumb img{width:100%;height:100%;object-fit:cover}
 .thumb svg{width:72%;height:72%}
 .tag{position:absolute;bottom:8px;right:8px;background:var(--plum);color:var(--onplum);font-size:11px;font-weight:700;border-radius:999px;padding:1px 9px}
+.card.coming-soon .thumb img,.card.coming-soon .thumb svg{filter:blur(1.1px);opacity:.93}
+.soon-badge{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 10%;background:color-mix(in srgb,var(--surface) 22%,transparent);color:var(--ink);font-size:12.5px;font-weight:800;text-shadow:0 1px 3px color-mix(in srgb,var(--surface) 70%,transparent)}
+/* Christmas theme: postage-stamp card frame (candy-cane border + cream backdrop + little tree postmark) */
+body.season-christmas .card .thumb{background:#F7EEDC;border:6px solid;border-image:repeating-linear-gradient(45deg,#C8202F 0 9px,#FFFFFF 9px 18px) 6;border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+body.season-christmas .card .thumb::before{content:"🎄";position:absolute;top:7px;left:7px;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.18);z-index:2}
 .fav{position:absolute;top:12px;left:12px;width:32px;height:32px;border-radius:50%;border:0;background:color-mix(in srgb,var(--surface) 90%,transparent);display:grid;place-items:center;z-index:1;box-shadow:var(--shadow)}
 .fav svg{width:16px;height:16px;stroke:var(--pinktext);fill:none}
 .fav[aria-pressed="true"] svg{fill:var(--plum)}
@@ -2513,7 +2518,7 @@ const FCM_VAPID_KEY="BAAMARDP9QYF28_FjlA-9Sl85wHl9o5SVkerYO84R-MHnuFb9ev8rICGkeg
 const ADMIN_HASH0="cc448cc9f6a229fc5723e0c24db452575c932b250167e546c29299c0aa631938";
 const SEED={"products": {}, "coupons": {}, "settings": {"banner": "خصم ٢٠٪ على مجموعة فيتامين سي هذا الأسبوع", "cities": "بغداد، البصرة، أربيل، النجف، كربلاء، الموصل", "currency": "د.ع", "delivery": 5000, "freeOver": 75000, "returnPolicy": "• يمكن إرجاع أو تبديل المنتج خلال ٣ أيام من الاستلام إذا كان مغلق وبتغليفه الأصلي.\n• المنتجات المفتوحة أو المجرّبة ما تنرجع لأسباب صحية.\n• إذا وصلج منتج تالف أو غلط، نبدله مجاناً — راسلينا على الواتساب مع صورة خلال ٢٤ ساعة.\n• أجرة التوصيل ما تنرجع إلا إذا الخطأ منّا.", "storeName": "كوزمتك السلطان", "tagline": "مكياج وعناية بالبشرة", "theme": "pink", "whatsapp": "9647700076075"}};
 
-const productsList=()=>!S.dbReady?[]:(S.usingDemo?DEMO:S.products);
+const productsList=()=>{const l=!S.dbReady?[]:(S.usingDemo?DEMO:S.products);return l.slice().sort((a,b)=>(a.comingSoon?1:0)-(b.comingSoon?1:0))};
 const byId=id=>productsList().find(p=>p.id===id);
 const cartCount=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
 const unread=()=>S.notifs.filter(n=>n.at>S.notifSeen).length;
@@ -2711,7 +2716,7 @@ function prow(p,u){
 function prodSum(p){return r2([...UORDER,"bundle"].reduce((a,u)=>a+(S.cart[p.id+"|"+u]||0)*priceOf(p,u),0))}
 function card(p,reason){
   const out=(p.stock|0)<=0, r=ratingOf(p.id), fav=S.favs.includes(p.id), sum=prodSum(p);
-  return `<div class="card"><div class="ctop"><button class="thumb" data-open="${esc(p.id)}" style="border:0;padding:0" aria-label="${esc(p.name)}">${art(p)}${p.oldPrice>p.price?`<span class="tag">-${Math.round(100-p.price/p.oldPrice*100)}٪</span>`:""}${p.trend?`<span class="hot" aria-label="ترند">🔥</span>`:""}</button>
+  return `<div class="card${p.comingSoon?" coming-soon":""}"><div class="ctop"><button class="thumb" data-open="${esc(p.id)}" style="border:0;padding:0" aria-label="${esc(p.name)}${p.comingSoon?" — يتوفر قريباً":""}">${art(p)}${p.comingSoon?`<span class="soon-badge">يتوفر قريباً</span>`:p.oldPrice>p.price?`<span class="tag">-${Math.round(100-p.price/p.oldPrice*100)}٪</span>`:""}${p.trend?`<span class="hot" aria-label="ترند">🔥</span>`:""}</button>
   <div class="info" data-open="${esc(p.id)}"><span class="bname"><span>${esc(p.brand||"")}</span>${r?`<span class="stars num">★ ${r.avg.toFixed(1)}</span>`:""}</span><span class="pname">${esc(p.name)}</span>
   <span class="packline num">${out?`<b class="stock-low">نفدت الكمية</b>`:isBundle(p)?`بكج · ${bundleItems(p).length} أصناف`:esc(p.cat||"")}</span>
   ${reason?`<span class="reason">${esc(reason)}</span>`:""}
@@ -3238,7 +3243,8 @@ function adminView(){
     body=`${noDb}<div class="panel" style="margin-top:0"><h3>المخزن <span class="muted num" style="font-size:13px;font-weight:500">· ${list.length} منتج</span></h3>
      ${list.length?`<div class="apsearch"><input id="stksearch" type="search" placeholder="ابحث بالمخزن (اسم، براند، صنف)" value="${esc(S.stq||"")}" autocomplete="off"><button type="button" class="apscan" data-apcam aria-label="البحث بالصورة">${I.cam}</button><button type="button" class="apscan" data-apscan aria-label="مسح الباركود">${I.scan}</button></div>`:""}<div id="stklist">
      ${list.length?list.map(p=>{const pn=normQ((p.name||"")+" "+(p.brand||"")+" "+(p.cat||"")+" "+(p.barcode||""));return `<div class="stockrow num" data-pn="${esc(pn)}" ${sq&&!sq.split(" ").filter(Boolean).every(w=>pn.includes(w))?"hidden":""}><div class="mini">${art(p)}</div><div style="min-width:0"><b style="font-size:14px">${esc(p.name)}</b><div class="${(p.stock|0)<=3?"stock-low":"muted"}" style="font-size:12px">${(p.stock|0)<=0?"نفد":(p.stock|0)<=3?"قليل":"متوفر"} · ${fmt(p.stock|0)} قطعة</div></div>
-      <div class="qty sm"><button data-stk="${esc(p.id)}|-1" aria-label="تقليل">−</button><input class="stkin" data-stkin="${esc(p.id)}" type="number" min="0" value="${p.stock|0}" aria-label="العدد بالمخزن"><button data-stk="${esc(p.id)}|1" aria-label="زيادة">+</button></div></div>`}).join(""):`<p class="muted" style="margin:0">ماكو منتجات بقاعدة البيانات بعد.</p>`}</div>
+      <div class="qty sm"><button data-stk="${esc(p.id)}|-1" aria-label="تقليل">−</button><input class="stkin" data-stkin="${esc(p.id)}" type="number" min="0" value="${p.stock|0}" aria-label="العدد بالمخزن"><button data-stk="${esc(p.id)}|1" aria-label="زيادة">+</button></div>
+      <button class="btn sm ${p.comingSoon?"":"ghost"}" data-soon="${esc(p.id)}">${p.comingSoon?"✓ يتوفر قريباً":"يتوفر قريباً"}</button></div>`}).join(""):`<p class="muted" style="margin:0">ماكو منتجات بقاعدة البيانات بعد.</p>`}</div>
      <p class="muted" style="font-size:12px;margin:10px 0 0">الأرقام بالقطع. اكتب الرقم مباشرة أو استخدم + و −.</p></div>`;
   } else if(S.adminTab==="dash"){
     const d=dashData(), k=d.sales.reduce((a,b)=>a+b,0);
@@ -3855,6 +3861,9 @@ function bindCommon(){
     try{await db.collection("products").doc(id).set({...rest,stock:val,stockBy:S.customer.name||"",updatedAt:Date.now()})}catch(e){toast("ما انحفظ المخزون")}};
   app.querySelectorAll("[data-stk]").forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.stk.split("|");const inp=app.querySelector(`[data-stkin="${CSS.escape(id)}"]`);const v=Math.max(0,(+inp.value||0)+(+d));inp.value=v;clearTimeout(inp._t);inp._t=setTimeout(()=>setStock(id,v),500)});
   app.querySelectorAll("[data-stkin]").forEach(inp=>inp.onchange=()=>setStock(inp.dataset.stkin,+inp.value||0));
+  const setComingSoon=async(id)=>{const p=S.products.find(x=>x.id===id);if(!p||!db)return;const {id:_i,...rest}=p;
+    try{await db.collection("products").doc(id).set({...rest,comingSoon:!p.comingSoon,updatedAt:Date.now()})}catch(e){toast("ما انحفظ")}};
+  app.querySelectorAll("[data-soon]").forEach(b=>b.onclick=()=>setComingSoon(b.dataset.soon));
   // admin: orders
   app.querySelectorAll("[data-ostatus]").forEach(sel=>sel.onchange=async()=>{const [u,no]=sel.dataset.ostatus.split("|");
     try{const ref=db.doc("orders/"+u);const snap=await ref.get();const list=(snap.data()?.list||[]).map(o=>o.no===no?{...o,status:sel.value,by:S.customer.name||"",byAt:Date.now()}:o);await ref.set({list});pushQueue({type:"order",uid:u,no:String(no),status:sel.value});toast("انحدثت حالة الطلبية")}catch(e){toast("ما انحدثت")}});
