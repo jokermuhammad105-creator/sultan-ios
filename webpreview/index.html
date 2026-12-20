@@ -4865,7 +4865,7 @@ function showSplash(){try{
      reveal from being cut off, MAX is a safety net so a slow/offline connection never blocks the app
      behind the splash for long — this also guarantees the splash can never be the reason a tap on the
      screen (e.g. on a brand tile) seems to do nothing */
-  splArmDismiss(d,0,2500);
+  splArmDismiss(d,1200,3000);
 }catch(e){}}
 /* ---- one-day-only Christmas Luxury launch intro (gift box -> logo -> shimmer name), ~6s;
    after XLUXE_UNTIL this silently stops being used and showSplash() (unchanged above) takes back over ---- */
@@ -4911,7 +4911,7 @@ function showSplashXmasLuxe(){try{
     <h1 class="sp-name xl-name">${nm}<i class="xl-shine" aria-hidden="true"></i><span class="xl-spark" aria-hidden="true">${spark}</span></h1>
    </div>`;
   document.body.appendChild(d);
-  splArmDismiss(d,0,2500);
+  splArmDismiss(d,3200,4500);
   /* a tasteful little sound design synced to the visual beats above — gift box opening, the logo/brand-ring
      reveal, the store name settling, and the gold shimmer — plus a soft "tink" (and an early, graceful
      dismissal) if the person taps the screen while it's playing */
