@@ -1603,6 +1603,12 @@ body.printing #printArea{display:block!important;background:#fff;min-height:100v
    global window.__splashDismiss it sets, same as before. ---- */
 (function(){
 "use strict";
+/* Tell the native iOS wrapper (if this is running inside it) that something is now actually
+   painted on screen, so it can reveal its WKWebView right away instead of waiting for the
+   page's full "load" event — which only fires once the Firebase SDK scripts below have also
+   finished downloading, and was leaving people staring at the native loading screen the whole
+   time regardless of how fast this splash itself renders. No-op in a normal browser tab. */
+try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers["app-ready"])window.webkit.messageHandlers["app-ready"].postMessage(1)}catch(e){}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const XHAT=`<svg class="xhat" viewBox="0 0 64 52" aria-hidden="true"><defs><linearGradient id="xhr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E52A3D"/><stop offset="1" stop-color="#A50E22"/></linearGradient></defs><path d="M8 38C10 20 22 6 38 5c10-.6 17 5 20 14-5-4-11-5-15-2 4 6 4 14 2 21z" fill="url(#xhr)"/><path d="M43 17c-4 1-8 4-10 8" stroke="#8A0A1C" stroke-width="1.6" fill="none" opacity=".45"/><rect x="3" y="34" width="46" height="13" rx="6.5" fill="#FFFFFF"/><rect x="3" y="34" width="46" height="13" rx="6.5" fill="none" stroke="#E9E1DC" stroke-width="1.2"/><circle cx="57" cy="21" r="6.5" fill="#FFFFFF" stroke="#E9E1DC" stroke-width="1.2"/></svg>`;

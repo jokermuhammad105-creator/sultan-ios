@@ -56,7 +56,11 @@
                             </view>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="6Tk-OE-BBY"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <!-- Fixed plain white, not systemBackgroundColor: that one follows iOS Dark Mode and turns
+                             near-black, which is what made the native loading screen look like a blank black
+                             screen before the web page could paint over it. The web splash's own background is
+                             white too, so this keeps the two visually continuous. -->
+                        <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                     </view>
                     <connections>
                         <outlet property="connectionProblemView" destination="TpV-I7-c6z" id="76F-WR-UnJ"/>

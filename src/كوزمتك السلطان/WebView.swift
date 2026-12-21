@@ -22,6 +22,11 @@ func createWebView(container: UIView, WKSMH: WKScriptMessageHandler, WKND: WKNav
     userContentController.add(WKSMH, name: "push-permission-request")
     userContentController.add(WKSMH, name: "push-permission-state")
     userContentController.add(WKSMH, name: "push-token")
+    // Fired by the web page the instant its own splash/intro has painted (before the
+    // Firebase SDK scripts even start downloading). Lets us reveal the WKWebView right
+    // away instead of waiting for the page's full "load" event (didFinish), which only
+    // fires once every script tag — Firebase included — has finished loading.
+    userContentController.add(WKSMH, name: "app-ready")
 
     config.userContentController = userContentController
 

@@ -149,18 +149,30 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
     
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!){
         htmlIsLoaded = true
-        
+
         self.setProgress(1.0, true)
         self.animateConnectionProblem(false)
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            SultanCosmetics.webView.isHidden = false
-            self.loadingView.isHidden = true
-           
-            self.setProgress(0.0, false)
-            
-            self.overrideUIStyle()
+
+        // Fallback only: normally the page reveals itself much earlier via the "app-ready"
+        // message (see userContentController below), the moment its own splash has painted.
+        // didFinish only fires once every resource on the page — the Firebase SDK scripts
+        // included — has finished downloading, so relying on it alone is what used to leave
+        // people staring at the native loading screen (loadingView) far longer than the web
+        // page itself actually needed.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            self.revealWebView()
         }
+    }
+
+    // Reveals the real WKWebView and hides the native loading screen. Safe to call more
+    // than once (from both the "app-ready" message and the didFinish fallback below) —
+    // it's a no-op once the webview is already showing.
+    func revealWebView() {
+        guard SultanCosmetics.webView.isHidden else { return }
+        SultanCosmetics.webView.isHidden = false
+        self.loadingView.isHidden = true
+        self.setProgress(0.0, false)
+        self.overrideUIStyle()
     }
     
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -274,6 +286,9 @@ extension ViewController: WKScriptMessageHandler {
   func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "print" {
             printView(webView: SultanCosmetics.webView)
+        }
+        if message.name == "app-ready" {
+            revealWebView()
         }
         if message.name == "push-subscribe" {
             handleSubscribeTouch(message: message)
