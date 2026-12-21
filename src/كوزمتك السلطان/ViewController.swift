@@ -153,12 +153,19 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
         self.setProgress(1.0, true)
         self.animateConnectionProblem(false)
 
-        // Fallback only: normally the page reveals itself much earlier via the "app-ready"
-        // message (see userContentController below), the moment its own splash has painted.
-        // didFinish only fires once every resource on the page — the Firebase SDK scripts
-        // included — has finished downloading, so relying on it alone is what used to leave
-        // people staring at the native loading screen (loadingView) far longer than the web
-        // page itself actually needed.
+        // Called unconditionally here (not just inside revealWebView below): in the normal
+        // case the webview was already revealed earlier via "app-ready", while htmlIsLoaded
+        // was still false, so overrideUIStyle()'s own internal check silently no-op'd that
+        // time. Now that htmlIsLoaded just flipped to true, this is what actually applies the
+        // dark/light sync for that (now overwhelmingly common) case.
+        self.overrideUIStyle()
+
+        // Fallback only, for when "app-ready" never arrives (e.g. a JS error before it fires):
+        // normally the page already revealed itself much earlier via that message, the moment
+        // its own splash had painted. didFinish only fires once every resource on the page —
+        // the Firebase SDK scripts included — has finished downloading, so relying on it alone
+        // is what used to leave people staring at the native loading screen far longer than the
+        // web page itself actually needed.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             self.revealWebView()
         }
