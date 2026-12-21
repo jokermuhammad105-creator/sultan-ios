@@ -1576,8 +1576,17 @@ body.printing #printArea{display:block!important;background:#fff;min-height:100v
 .floatback{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 78px);right:16px;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 22px -8px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--fg) 8%,transparent);touch-action:manipulation}
 .floatback[hidden]{display:none}
 .pvbar.pv-hide{visibility:hidden}
+/* instant-paint boot placeholder: plain markup (no JS/network needed) so something shows the moment
+   the HTML/CSS parses, instead of a blank white screen while the Firebase SDK scripts are still
+   downloading; removed the instant the real JS-driven splash (showSplash/showSplashXmasLuxe) takes over */
+#bootsplash{position:fixed;inset:0;z-index:9999;background:var(--bg,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#bootsplash .bs-name{font-size:21px;font-weight:800;color:var(--fg,#2A1520)}
+#bootsplash .bs-spin{width:28px;height:28px;border-radius:50%;border:3px solid rgba(178,58,107,.18);border-top-color:#B23A6B;animation:bsSpin .8s linear infinite}
+@keyframes bsSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#bootsplash .bs-spin{animation:none}}
 </style>
 
+<div id="bootsplash"><h1 class="bs-name">كوزمتك السلطان</h1><span class="bs-spin"></span></div>
 <div id="printArea"></div>
 <button class="backbtn floatback" id="floatback" hidden><svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>رجوع</span></button>
 <div class="app" id="app"></div>
@@ -4964,6 +4973,7 @@ document.addEventListener("click",e=>{
 },true);
 
 /* ---------- boot ---------- */
+try{const bs=document.getElementById("bootsplash");if(bs)bs.remove()}catch(e){}
 try{Date.now()<XLUXE_UNTIL?showSplashXmasLuxe():showSplash()}catch(e){try{showSplash()}catch(e2){}}
 render();
 (async()=>{
