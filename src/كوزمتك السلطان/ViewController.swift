@@ -41,9 +41,16 @@ class ViewController: UIViewController, WKNavigationDelegate, UIDocumentInteract
         initWebView()
         initToolbarView()
         loadRootUrl()
-    
+
         NotificationCenter.default.addObserver(self, selector: #selector(self.keyboardWillHide(_:)), name: UIResponder.keyboardWillHideNotification , object: nil)
-        
+
+        // The page now shows its own splash/intro the instant it starts painting (see the
+        // early "app-ready" script in index.html), so the native progress bar is redundant —
+        // it was ticking visibly (via estimatedProgress) during the brief moment between app
+        // launch and the web splash taking over, which looked like a second, competing loading
+        // indicator before the intro. Hide it for good; setProgress() calls elsewhere keep
+        // running harmlessly as no-ops, and the loading screen still shows its icon alone.
+        self.progressView.isHidden = true
     }
 
     override func viewDidLayoutSubviews() {
