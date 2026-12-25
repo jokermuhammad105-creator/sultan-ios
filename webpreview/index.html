@@ -2077,7 +2077,7 @@ function printInvoice(o){const a=$("#printArea");if(!a||!o)return;a.innerHTML=`<
   a.querySelector("[data-ivclose]").onclick=closeInvoice;
   a.querySelector("[data-ivprint]").onclick=()=>doPrint();
   function doPrint(){
-  const go=()=>{try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.print){window.webkit.messageHandlers.print.postMessage("print");return}}catch(e){}window.print()};
+  const go=()=>{try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.print){window.webkit.messageHandlers.print.postMessage("print");return}}catch(e){}try{if(window.SultanNative&&window.SultanNative.print){window.SultanNative.print();return}}catch(e){}window.print()};
   const imgs=[...a.querySelectorAll("img")].filter(i=>!i.complete);
   if(!imgs.length){setTimeout(go,80);return}
   let n=imgs.length,done=false;const fin=()=>{if(done)return;done=true;setTimeout(go,60)};
@@ -3355,7 +3355,7 @@ function printReport(type){
   document.body.classList.add("printing");window.scrollTo(0,0);
   a.querySelector("[data-ivclose]").onclick=closeInvoice;
   a.querySelector("[data-ivprint]").onclick=()=>{
-    const go=()=>{try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.print){window.webkit.messageHandlers.print.postMessage("print");return}}catch(e){}window.print()};
+    const go=()=>{try{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.print){window.webkit.messageHandlers.print.postMessage("print");return}}catch(e){}try{if(window.SultanNative&&window.SultanNative.print){window.SultanNative.print();return}}catch(e){}window.print()};
     const imgs=[...a.querySelectorAll("img")].filter(i=>!i.complete);
     if(!imgs.length){setTimeout(go,80);return}
     let n=imgs.length,done=false;const fin=()=>{if(done)return;done=true;setTimeout(go,60)};

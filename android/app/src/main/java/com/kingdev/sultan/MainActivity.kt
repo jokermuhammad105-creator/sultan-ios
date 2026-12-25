@@ -9,6 +9,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintManager
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -222,6 +225,22 @@ class MainActivity : AppCompatActivity() {
                 } else sendPermissionToPage()
             }
         }
+
+        // The page's print button calls this when window.print() alone wouldn't do
+        // anything (Android's WebView has no built-in handler for it). We use
+        // Android's own print system (same screen you'd get printing any webpage)
+        // to render the invoice/report currently shown in the WebView.
+        @JavascriptInterface
+        fun print() {
+            runOnUiThread { printWebView() }
+        }
+    }
+
+    private fun printWebView() {
+        val printManager = getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
+        val jobName = "${getString(R.string.app_name)} - ${web.title ?: "Invoice"}"
+        val adapter: PrintDocumentAdapter = web.createPrintDocumentAdapter(jobName)
+        printManager.print(jobName, adapter, PrintAttributes.Builder().build())
     }
 }
 
