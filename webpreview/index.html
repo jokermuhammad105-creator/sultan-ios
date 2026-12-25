@@ -274,7 +274,7 @@ body.season .sbtn{background:var(--plum);color:var(--onplum)}
 /* ---------- tab bar ---------- */
 .tabbar{position:fixed;bottom:0;left:0;right:0;z-index:6;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
 .tabbar nav{max-width:448px;margin:0 auto;display:grid;grid-auto-columns:1fr;grid-auto-flow:column;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-lg);padding:4px;pointer-events:auto}
-body.season-christmas .tabbar{position:relative;overflow:visible}
+body.season-christmas .tabbar{overflow:visible}
 body.season-christmas .tabbar nav{position:relative;overflow:visible}
 /* thick snow drift + icicles along the top edge */
 body.season-christmas .tabbar nav::before{content:"";position:absolute;left:6px;right:6px;top:-11px;height:24px;pointer-events:none;z-index:1;
