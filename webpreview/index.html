@@ -3661,7 +3661,7 @@ function openDrawer(){
     if(k==="wheel"){openWheel();return} if(k==="chat"){openChat();return} if(k==="about"){aboutSheet();return} if(k==="location"){locationSheet();return} if(k==="team"){openTeamLogin();return} if(k==="devp"){S.view="dev";render();window.scrollTo(0,0);return}
     if(k==="favs"||k==="orders"){S.view="account";render();setTimeout(()=>{const h=[...document.querySelectorAll(".panel h3")].find(x=>x.textContent.includes(k==="favs"?"المفضلة":"طلبياتي"));h&&h.scrollIntoView({behavior:"smooth",block:"start"})},60);return}
     if(k==="recent"){S.view="home";S.q="";render();setTimeout(()=>{const r=$(".recent");if(r)r.scrollIntoView({behavior:"smooth",block:"center"});else toast("ما شفت منتجات بعد")},60);return}
-    if(k==="sections"){S.view="home";S.q="";render();setTimeout(()=>{const c=$(".cats");c&&c.scrollIntoView({behavior:"smooth",block:"start"})},60);return}
+    if(k==="sections"){S.view="cats";render();window.scrollTo(0,0);return}
     S.justOrdered=null;S.view=k;render();window.scrollTo(0,0)});
   let x0=null;const dr=el.querySelector(".drawer");
   dr.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});
