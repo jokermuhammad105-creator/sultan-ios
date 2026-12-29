@@ -3549,7 +3549,7 @@ function productForm(p){
    <div class="two"><div class="field"><label for="p_stock">العدد بالمخزن (بالقطع)</label><input id="p_stock" type="number" min="0" value="${esc(p.stock)}"></div>
    <div class="field"><label for="p_color">لون المنتج</label><input id="p_color" type="color" value="${esc(p.color||"#D9487E")}" style="height:46px;padding:4px"></div></div>
    <div class="field"><label for="p_img">صور المنتج (لحد 6 صور)</label><div class="imged" id="imged"></div><input id="p_img" type="file" accept="image/*" multiple><span class="muted" style="font-size:12px">تكدر تختار أكثر من صورة مرة وحدة. الصورة الأولى هي الرئيسية، واضغط ★ حتى تخلي أي صورة رئيسية.</span></div>
-   <div class="field"><label for="p_video">فيديو المنتج (يطلع بقسم الفيديوهات)</label><input id="p_video" type="file" accept="video/*"><span class="muted" style="font-size:12px">${p.video?"يوجد فيديو حالياً، اختار فيديو من الاستديو لتبديله":"اختار فيديو من الاستديو مال هاتفك، الحجم أقل من 50 ميجا"}</span>${p.video?'<label class="check" style="margin-top:6px"><input id="p_video_del" type="checkbox"> احذف الفيديو الحالي</label>':""}</div>
+   <div class="field"><label for="p_video">فيديو المنتج (يطلع بقسم الفيديوهات)</label><input id="p_video" type="file" accept="video/*"><span class="muted" style="font-size:12px">${p.video?"يوجد فيديو حالياً، اختار فيديو من الاستديو لتبديله":"اختار فيديو من الاستديو مال هاتفك"}</span>${p.video?'<label class="check" style="margin-top:6px"><input id="p_video_del" type="checkbox"> احذف الفيديو الحالي</label>':""}</div>
    <div class="field"><label for="p_barcode">الباركود</label><div class="bcrow"><input id="p_barcode" dir="ltr" inputmode="numeric" value="${esc(p.barcode||"")}" placeholder="امسح أو اكتب الرقم"><button type="button" class="btn sm ghost" data-scanfill>${I.scan} مسح</button></div></div>
    <div class="field"><label for="p_tags">كلمات تساعد الاقتراحات (افصل بفاصلة)</label><input id="p_tags" value="${esc((p.tags||[]).join("، "))}" placeholder="بشرة دهنية، سهرات، ثبات"></div>
    <div class="field"><label for="p_desc">الوصف</label><textarea id="p_desc">${esc(p.desc)}</textarea></div>
@@ -3573,7 +3573,7 @@ function productForm(p){
     $("#delyes").onclick=async()=>{try{await db.collection("products").doc(p.id).delete();closeSheet();toast("انحذف المنتج")}catch(e){toast("ما انحذف: "+(e.message||"خطأ"))}}};
   $("#pf").onsubmit=async e=>{e.preventDefault(); if(!db) return;
     const btn=$("#p_save");btn.disabled=true;btn.textContent="جاري الحفظ…";
-    const vf=$("#p_video").files&&$("#p_video").files[0];const vdel=$("#p_video_del")&&$("#p_video_del").checked;if(vf&&vf.size>50*1024*1024){toast("حجم الفيديو أكبر من 50 ميجا، اختار فيديو أصغر");btn.disabled=false;btn.textContent="حفظ";return}
+    const vf=$("#p_video").files&&$("#p_video").files[0];const vdel=$("#p_video_del")&&$("#p_video_del").checked;
     let vid=p.video||"";if(vdel&&!vf){vid=""}
     const img=edImgs[0]||"",imgs=edImgs.slice(0,6);
     try{
@@ -4372,16 +4372,15 @@ const savePref=()=>ls.set("lamsa.pref",PREF);
 S.inote=ls.get("lamsa.inote",{});
 S.reelMuted=true;
 async function uploadVideo(file){
-  const SB_URL="https://hssjcgijmkvjpoyhutyt.supabase.co";
-  const SB_KEY="sb_publishable_V7pheRwjBXaKf_ZmJ0oM9Q_n1QRkrXG";
-  const name="vid_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+".mp4";
-  const res=await fetch(SB_URL+"/storage/v1/object/products/"+name,{
-    method:"POST",
-    headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":file.type||"video/mp4"},
-    body:file
-  });
-  if(!res.ok)throw new Error("upload failed");
-  return SB_URL+"/storage/v1/object/public/products/"+name;
+  // Upload straight to our own Firebase Storage (same place product photos go,
+  // which is already known to work) instead of the old external Supabase
+  // endpoint, which was failing with "Failed to fetch" for everyone regardless
+  // of device/network/wifi -- that pointed to the Supabase project itself
+  // being unreachable (likely paused), not anything on the user's end.
+  const name="vid_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+"_"+String(file.name||"video").replace(/[^\w.-]/g,"");
+  const ref=firebase.storage().ref().child("products/"+name);
+  await ref.put(file);
+  return await ref.getDownloadURL();
 }
 let DEEP=null;try{DEEP=new URLSearchParams(location.search).get("p")}catch(e){}
 I.play='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor"/></svg>';
