@@ -4372,15 +4372,23 @@ const savePref=()=>ls.set("lamsa.pref",PREF);
 S.inote=ls.get("lamsa.inote",{});
 S.reelMuted=true;
 async function uploadVideo(file){
-  // Upload straight to our own Firebase Storage (same place product photos go,
-  // which is already known to work) instead of the old external Supabase
-  // endpoint, which was failing with "Failed to fetch" for everyone regardless
-  // of device/network/wifi -- that pointed to the Supabase project itself
-  // being unreachable (likely paused), not anything on the user's end.
-  const name="vid_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+"_"+String(file.name||"video").replace(/[^\w.-]/g,"");
-  const ref=firebase.storage().ref().child("products/"+name);
-  await ref.put(file);
-  return await ref.getDownloadURL();
+  // Videos go to Supabase Storage, not Firebase Storage: this Firebase project
+  // is on the free Spark plan, and Google now requires upgrading to the Blaze
+  // (pay-as-you-go) plan before Storage can be used at all -- and Google Cloud
+  // Billing doesn't support Iraq as a billing country, so that path is closed.
+  // The earlier "Failed to fetch" here was simply because this Supabase
+  // project had auto-paused from inactivity; it's been resumed from the
+  // Supabase dashboard, so this endpoint works again.
+  const SB_URL="https://hssjcgijmkvjpoyhutyt.supabase.co";
+  const SB_KEY="sb_publishable_V7pheRwjBXaKf_ZmJ0oM9Q_n1QRkrXG";
+  const name="vid_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)+".mp4";
+  const res=await fetch(SB_URL+"/storage/v1/object/products/"+name,{
+    method:"POST",
+    headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":file.type||"video/mp4"},
+    body:file
+  });
+  if(!res.ok)throw new Error("upload failed");
+  return SB_URL+"/storage/v1/object/public/products/"+name;
 }
 let DEEP=null;try{DEEP=new URLSearchParams(location.search).get("p")}catch(e){}
 I.play='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" fill="currentColor"/></svg>';
