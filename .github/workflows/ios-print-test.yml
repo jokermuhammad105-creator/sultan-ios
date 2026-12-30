@@ -1,0 +1,32 @@
+name: ios-print-test
+on:
+  push:
+    branches: [ios-print-test]
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [old, new]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ci/patch.py ${{ matrix.v }}
+      - run: cd src && pod install
+      - name: build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace src/*.xcworkspace -scheme SultanCosmetics -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD" 
+      - name: run
+        run: |
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot $U; xcrun simctl bootstatus $U
+          APP=$(ls -d dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          xcrun simctl install $U "$APP"
+          xcrun simctl launch $U com.kingdev.sultan
+          mkdir -p shots; sleep 35; xcrun simctl io $U screenshot shots/before.png; sleep 35; xcrun simctl io $U screenshot shots/after.png
+          xcrun simctl spawn $U log show --last 3m --style compact --predicate 'eventMessage CONTAINS "PRINTTEST"' | tail -8
+          for f in before after; do sips -Z 700 -s format jpeg -s formatOptions 45 shots/$f.png --out shots/$f.jpg >/dev/null; echo "IMG_$f"; base64 -i shots/$f.jpg | fold -w 200 | sed "s/^/B64_$f /"; done
