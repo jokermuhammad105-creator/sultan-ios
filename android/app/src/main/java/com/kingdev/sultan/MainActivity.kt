@@ -12,8 +12,10 @@ import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintManager
+import android.provider.MediaStore
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -26,11 +28,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.google.firebase.messaging.FirebaseMessaging
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
@@ -51,8 +55,31 @@ class MainActivity : AppCompatActivity() {
     private var geoOrigin: String? = null
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
+        fileCallback?.onReceiveValue(pickedUris(res.resultCode, res.data))
         fileCallback = null
+    }
+
+    private var photoUri: Uri? = null
+    private var pendingChooser: Intent? = null
+    private var webCamRequest: PermissionRequest? = null
+
+    private val takePhoto = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val uri = photoUri
+        fileCallback?.onReceiveValue(if (res.resultCode == RESULT_OK && uri != null) arrayOf(uri) else null)
+        fileCallback = null
+        photoUri = null
+    }
+
+    // Asked for either by a "take a photo" button or by the page's live barcode scanner.
+    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        webCamRequest?.let { r ->
+            if (ok) r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) else r.deny()
+        }
+        webCamRequest = null
+        pendingChooser?.let { gallery ->
+            pendingChooser = null
+            if (!(ok && openCamera())) openChooser(gallery)
+        }
     }
 
     private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
@@ -91,7 +118,7 @@ class MainActivity : AppCompatActivity() {
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = true
             setGeolocationEnabled(true)
-            userAgentString = "$userAgentString SultanApp/1.1 (Android)"
+            userAgentString = "$userAgentString SultanApp/1.4 (Android)"
         }
 
         web.addJavascriptInterface(Bridge(), "SultanNative")
@@ -126,10 +153,31 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
-                return try {
-                    fileChooser.launch(params.createIntent()); true
-                } catch (e: ActivityNotFoundException) {
-                    fileCallback = null; false
+                val gallery = params.createIntent()
+                // createIntent() ignores <input capture>, so "take a photo" used to open the gallery.
+                if (params.isCaptureEnabled) {
+                    if (hasCamera()) {
+                        if (openCamera()) return true
+                    } else {
+                        pendingChooser = gallery
+                        cameraPermission.launch(Manifest.permission.CAMERA)
+                        return true
+                    }
+                }
+                return openChooser(gallery)
+            }
+
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val ours = request.origin.host == HOST &&
+                    request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                when {
+                    !ours -> request.deny()
+                    hasCamera() -> request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                    else -> {
+                        webCamRequest?.deny()
+                        webCamRequest = request
+                        cameraPermission.launch(Manifest.permission.CAMERA)
+                    }
                 }
             }
 
@@ -171,6 +219,45 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::web.isInitialized) sendPermissionToPage()
+    }
+
+    // FileChooserParams.parseResult() only reads intent.data, but when several files can be
+    // picked Android returns them in clipData, so every multi-photo pick came back empty.
+    private fun pickedUris(resultCode: Int, data: Intent?): Array<Uri>? {
+        if (resultCode != RESULT_OK || data == null) return null
+        val clip = data.clipData
+        if (clip != null && clip.itemCount > 0) {
+            val uris = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+            if (uris.isNotEmpty()) return uris.toTypedArray()
+        }
+        return data.data?.let { arrayOf(it) }
+    }
+
+    private fun hasCamera() = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+        PackageManager.PERMISSION_GRANTED
+
+    private fun openChooser(intent: Intent): Boolean = try {
+        fileChooser.launch(intent); true
+    } catch (e: ActivityNotFoundException) {
+        fileCallback?.onReceiveValue(null)
+        fileCallback = null
+        true
+    }
+
+    private fun openCamera(): Boolean = try {
+        val dir = File(cacheDir, "camera").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", File(dir, "photo_${System.currentTimeMillis()}.jpg"))
+        photoUri = uri
+        takePhoto.launch(
+            Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                .putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        )
+        true
+    } catch (e: Exception) {
+        photoUri = null
+        false
     }
 
     private fun linkToUrl(link: String?): String {

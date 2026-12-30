@@ -1227,6 +1227,7 @@ body[data-view="reels"]{overflow:hidden;background:#000}
 .is-h .spark svg{stroke:var(--pinktext);width:20px}
 .is-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .is-pick .btn{cursor:pointer}
+.is-pick .btn:only-child{grid-column:1/-1}
 .is-scan{position:relative;margin-top:14px;border-radius:22px;overflow:hidden;aspect-ratio:1;max-height:300px;width:100%;background:var(--soft)}
 .is-scan img{width:100%;height:100%;object-fit:cover}
 .is-beam{position:absolute;left:0;right:0;height:30%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--plum) 55%,transparent),transparent);animation:isbeam 1.6s ease-in-out infinite}
@@ -1336,6 +1337,9 @@ body[data-view="reels"]{overflow:hidden;background:#000}
 .imged{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .imged .ie{position:relative;width:70px;height:70px;border-radius:14px;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line)}
 .imged .ie img{width:100%;height:100%;object-fit:cover}
+.imged .ie.wait{display:grid;place-items:center}
+.imged .ie.wait::after{content:"";width:24px;height:24px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--plum);animation:iespin .8s linear infinite}
+@keyframes iespin{to{transform:rotate(360deg)}}
 .imged .ie.main{box-shadow:0 0 0 2px var(--plum)}
 .imged .ie small{position:absolute;bottom:0;left:0;right:0;background:var(--plum);color:var(--onplum);font-size:10px;text-align:center;font-weight:700}
 .imged .ie button{position:absolute;top:3px;width:22px;height:22px;border-radius:50%;border:0;font-size:12px;line-height:1;display:grid;place-items:center;padding:0}
@@ -1959,6 +1963,14 @@ async function cancelLocal(id){const n=LN();if(!n)return;try{await n.cancel({not
 
 /* ---- images: compressed in the browser; stored on Storage when available, otherwise inside the database ---- */
 function compressImage(file,maxW,q){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,maxW/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let u=c.toDataURL("image/webp",q||.8);if(!u.startsWith("data:image/webp"))u=c.toDataURL("image/jpeg",q||.8);res(u)};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+/* Android app builds before 1.4 lose every photo when several can be picked, and can't open the camera */
+const OLD_ANDROID_APP=(()=>{const u=navigator.userAgent,m=u.match(/SultanApp\/(\d+)\.(\d+) \(Android\)/);return m?(+m[1]*100+ +m[2])<104:false})();
+/* photos live inside the product document (1MB max), so keep each one small enough for 6 to fit */
+async function shrinkImage(src,max){if(!src.startsWith("data:")||src.length<=max)return src;
+  const im=await loadImg(src);let best=src;
+  for(const [w,q] of [[720,.6],[640,.55],[560,.5],[480,.45],[400,.4]]){const s=Math.min(1,w/im.width),k=document.createElement("canvas");k.width=Math.round(im.width*s);k.height=Math.round(im.height*s);k.getContext("2d").drawImage(im,0,0,k.width,k.height);
+    let u=k.toDataURL("image/webp",q);if(!u.startsWith("data:image/webp"))u=k.toDataURL("image/jpeg",q);if(u.length<best.length)best=u;if(best.length<=max)break}
+  return best}
 async function uploadImage(file,maxW){
   if(assets){try{const blob=await (await fetch(await compressImage(file,maxW,.85))).blob();const r=await assets.upload(new File([blob],"img.webp",{type:blob.type}));if(r&&r.url)return r.url}catch(e){}}
   return compressImage(file,Math.min(maxW,720),.72);
@@ -3548,7 +3560,7 @@ function productForm(p){
    <p class="muted" style="font-size:12.5px;margin:-6px 0 12px">إذا تركت سعر نص الدرزن أو الدرزن فارغ، ينحسب من سعر القطعة. وإذا حطيت سعر قبل الخصم، ينرسل إشعار عرض لكل الزبائن تلقائياً.</p>
    <div class="two"><div class="field"><label for="p_stock">العدد بالمخزن (بالقطع)</label><input id="p_stock" type="number" min="0" value="${esc(p.stock)}"></div>
    <div class="field"><label for="p_color">لون المنتج</label><input id="p_color" type="color" value="${esc(p.color||"#D9487E")}" style="height:46px;padding:4px"></div></div>
-   <div class="field"><label for="p_img">صور المنتج (لحد 6 صور)</label><div class="imged" id="imged"></div><input id="p_img" type="file" accept="image/*" multiple><span class="muted" style="font-size:12px">تكدر تختار أكثر من صورة مرة وحدة. الصورة الأولى هي الرئيسية، واضغط ★ حتى تخلي أي صورة رئيسية.</span></div>
+   <div class="field"><label for="p_img">صور المنتج (لحد 6 صور)</label><div class="imged" id="imged"></div><input id="p_img" type="file" accept="image/*" ${OLD_ANDROID_APP?"":"multiple"}><span class="muted" style="font-size:12px">${OLD_ANDROID_APP?"اختار صورة، وبعدها اضغط مرة ثانية حتى تضيف غيرها.":"تكدر تختار أكثر من صورة مرة وحدة."} الصورة الأولى هي الرئيسية، واضغط ★ حتى تخلي أي صورة رئيسية.</span></div>
    <div class="field"><label for="p_video">فيديو المنتج (يطلع بقسم الفيديوهات)</label><input id="p_video" type="file" accept="video/*"><span class="muted" style="font-size:12px">${p.video?"يوجد فيديو حالياً، اختار فيديو من الاستديو لتبديله":"اختار فيديو من الاستديو مال هاتفك"}</span>${p.video?'<label class="check" style="margin-top:6px"><input id="p_video_del" type="checkbox"> احذف الفيديو الحالي</label>':""}</div>
    <div class="field"><label for="p_barcode">الباركود</label><div class="bcrow"><input id="p_barcode" dir="ltr" inputmode="numeric" value="${esc(p.barcode||"")}" placeholder="امسح أو اكتب الرقم"><button type="button" class="btn sm ghost" data-scanfill>${I.scan} مسح</button></div></div>
    <div class="field"><label for="p_tags">كلمات تساعد الاقتراحات (افصل بفاصلة)</label><input id="p_tags" value="${esc((p.tags||[]).join("، "))}" placeholder="بشرة دهنية، سهرات، ثبات"></div>
@@ -3564,8 +3576,12 @@ function productForm(p){
    <button class="btn" id="p_save" ${db?"":"disabled"}>${isNew?"إضافة المنتج":"حفظ التعديلات"}</button>
    ${isNew||!S.isOwner?"":`<div id="delzone" style="margin-top:10px"><button type="button" class="btn ghost" data-askdel style="color:var(--danger)">حذف المنتج</button></div>`}
   </form>`);
-  edImgs=imgsOf(p).slice(0,6);{const ie=$("#imged");if(ie)ie.innerHTML=imgEdHTML()}
-  $("#p_img").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;if(edImgs.length+fs.length>6)toast("الحد 6 صور، راح ناخذ أول "+Math.max(0,6-edImgs.length));for(const f of fs.slice(0,Math.max(0,6-edImgs.length))){try{edImgs.push(await uploadImage(f,900))}catch(err){toast("صورة ما انقرت")}const ie=$("#imged");if(ie)ie.innerHTML=imgEdHTML()}};
+  edImgs=imgsOf(p).slice(0,6);edPend=0;edBusy=Promise.resolve();{const ie=$("#imged");if(ie)ie.innerHTML=imgEdHTML()}
+  $("#p_img").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;
+    const mine=edImgs,room=Math.max(0,6-mine.length-edPend),take=fs.slice(0,room);if(fs.length>room)toast("الحد 6 صور، راح ناخذ أول "+room);
+    const show=()=>{const ie=$("#imged");if(ie&&mine===edImgs)ie.innerHTML=imgEdHTML()};
+    edPend+=take.length;show();
+    edBusy=edBusy.then(async()=>{for(const f of take){try{const u=await shrinkImage(await uploadImage(f,900),125000);mine.push(u)}catch(err){toast("صورة ما انقرت، جرّب غيرها")}if(mine===edImgs)edPend--;show()}})};
   $("#p_sec").onchange=e=>{$("#p_cat").innerHTML=SECTIONS[e.target.value].cats.map(c=>`<option>${c}</option>`).join("")};
   const dz=$("[data-askdel]");
   if(dz) dz.onclick=()=>{$("#delzone").innerHTML=`<p style="margin:0 0 8px">متأكد تريد تحذف «${esc(p.name)}»؟</p><div class="two"><button type="button" class="btn" id="delyes" style="background:var(--danger);color:#fff">نعم، احذف</button><button type="button" class="btn ghost" id="delno">إلغاء</button></div>`;
@@ -3575,8 +3591,11 @@ function productForm(p){
     const btn=$("#p_save");btn.disabled=true;btn.textContent="جاري الحفظ…";
     const vf=$("#p_video").files&&$("#p_video").files[0];const vdel=$("#p_video_del")&&$("#p_video_del").checked;
     let vid=p.video||"";if(vdel&&!vf){vid=""}
-    const img=edImgs[0]||"",imgs=edImgs.slice(0,6);
     try{
+      /* photos still being prepared must not be left out of the save */
+      if(edPend>0)btn.textContent="جاري تجهيز الصور…";await edBusy;btn.textContent="جاري الحفظ…";
+      let imgs=edImgs.slice(0,6);if(imgs.join("").length+(imgs[0]||"").length>850000)imgs=await Promise.all(imgs.map(s=>shrinkImage(s,115000).catch(()=>s)));
+      const img=imgs[0]||"";
       if(vf){btn.textContent="جاري رفع الفيديو…";vid=await uploadVideo(vf)}
       const data={name:$("#p_name").value.trim(),barcode:$("#p_barcode").value.trim(),brand:$("#p_brand").value.trim(),section:$("#p_sec").value,cat:$("#p_cat").value,
         price:Number($("#p_price").value||0),oldPrice:Number($("#p_old").value||0),halfPrice:Number($("#p_half").value||0),dozenPrice:Number($("#p_dozen").value||0),units:(document.querySelector('input[name="p_units"]:checked')||{}).value||"both",dozenN:Math.max(0,Math.round(Number($("#p_dozn").value)||0)),best:$("#p_best").checked,stock:Number($("#p_stock").value||0),color:$("#p_color").value,
@@ -4610,7 +4629,7 @@ function cosQ(q,vec,off,dim){let d=0,n=0;for(let i=0;i<dim;i++){const x=vec[off+
 let extraVec=ls.get("lamsa.imgx",{});
 async function openImgSearch(){
   openSheet(`<div class="is-h"><span class="spark">${I.cam}</span><div><h3>البحث بالصورة</h3><p class="muted">صوّر المنتج أو اختار صورة من جهازك، ونطلعلك المنتجات المشابهة من متجرنا.</p></div></div>
-   <div class="is-pick"><label class="btn"><input type="file" accept="image/*" capture="environment" hidden data-isf>📷 صوّر المنتج</label><label class="btn ghost"><input type="file" accept="image/*" hidden data-isf>🖼️ من الصور</label></div>
+   <div class="is-pick">${OLD_ANDROID_APP?"":`<label class="btn"><input type="file" accept="image/*" capture="environment" hidden data-isf>📷 صوّر المنتج</label>`}<label class="btn ${OLD_ANDROID_APP?"":"ghost"}"><input type="file" accept="image/*" hidden data-isf>🖼️ من الصور</label></div>
    <div id="isres"></div><small class="muted is-off">البحث يشتغل على جهازك، وصورتك ما تنرفع لأي مكان.</small>`);
   document.querySelectorAll("[data-isf]").forEach(i=>i.onchange=()=>{const f=i.files[0];if(f)runImgSearch(f)});
   loadMnet().catch(()=>{});loadIdx();
@@ -4787,8 +4806,8 @@ function bindGallery(){const g=$("#pdgal");if(!g)return;const n=g.children.lengt
   g.addEventListener("scroll",()=>{const i=Math.min(n-1,cur());dots.forEach((d,j)=>d.classList.toggle("on",j===i));th.forEach((d,j)=>d.classList.toggle("on",j===i));if(cnt)cnt.textContent=`${i+1} / ${n}`},{passive:true});
   th.forEach(b=>b.onclick=()=>{const i=+b.dataset.gi;g.scrollTo({left:-i*g.clientWidth,behavior:RM.matches?"auto":"smooth"})})}
 /* admin: images editor inside the product form */
-let edImgs=[];
-function imgEdHTML(){return edImgs.map((s,i)=>`<span class="ie ${i?"":"main"}"><img src="${esc(s)}" alt=""><button type="button" class="x" data-iex="${i}" aria-label="حذف الصورة">✕</button>${i?`<button type="button" class="st" data-iest="${i}" aria-label="اجعلها الرئيسية">★</button>`:`<small>الرئيسية</small>`}</span>`).join("")}
+let edImgs=[],edPend=0,edBusy=Promise.resolve();
+function imgEdHTML(){return edImgs.map((s,i)=>`<span class="ie ${i?"":"main"}"><img src="${esc(s)}" alt=""><button type="button" class="x" data-iex="${i}" aria-label="حذف الصورة">✕</button>${i?`<button type="button" class="st" data-iest="${i}" aria-label="اجعلها الرئيسية">★</button>`:`<small>الرئيسية</small>`}</span>`).join("")+`<span class="ie wait" role="status" aria-label="جاري تجهيز الصورة"></span>`.repeat(Math.max(0,edPend))}
 document.addEventListener("click",e=>{const x=e.target.closest("[data-iex]"),s=e.target.closest("[data-iest]");if(!x&&!s)return;e.preventDefault();
   if(x)edImgs.splice(+x.dataset.iex,1);else{const i=+s.dataset.iest;edImgs.unshift(edImgs.splice(i,1)[0])}
   const box=$("#imged");if(box)box.innerHTML=imgEdHTML()});
@@ -5030,7 +5049,9 @@ render();
      every single time the app opens (this was the main cause of the long "stuck loading" wait) */
   try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
   setTimeout(pushInit,1500);
-  try{const st=firebase.storage();assets={upload:async f=>{const ref=st.ref().child("products/"+Date.now()+"_"+String(f.name||"img").replace(/[^\w.-]/g,""));await ref.put(f);return {url:await ref.getDownloadURL()}}}}catch(e){assets=null}
+  /* Firebase Storage isn't enabled on this project (needs Blaze billing), so photos go straight
+     into the database instead of trying a doomed upload first for every photo */
+  assets=null;
   sample=null;user=null;
   /* confirm a saved team login is still valid on the server */
   if(uid&&S.customer&&(S.customer.admin||S.customer.staff)){try{const m=await db.doc("members/"+uid).get();const ok=m.exists&&(S.customer.dev?m.data().role==="dev":S.customer.admin?m.data().role==="owner":m.data().role==="staff");if(!ok){S.ownerOk=false;S.staffOk=false;S.customer=guest();ls.set("lamsa.customer",S.customer);S.view="home"}}catch(e){}}
